@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using NvhRealty.Web.Data;
+using NvhRealty.Dal.Identity;
 
 namespace NvhRealty.Web.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize(Roles = DbSeeder.AdminRole)]
+[Authorize(Roles = Roles.Admin)]
 [AutoValidateAntiforgeryToken]
 public abstract class AdminControllerBase : Controller
 {

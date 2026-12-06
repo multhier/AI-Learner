@@ -12,7 +12,8 @@
     }.Where(f => f.On).ToList();
 }
 <section class="page-header"><div class="container">
-    <h1>@l.Address@(string.IsNullOrEmpty(l.Unit) ? "" : $", #{l.Unit}")</h1>
+    <div id="listing-live-notice" role="status" hidden></div>
+    <h1 data-live-listing="@l.Id">@l.Address@(string.IsNullOrEmpty(l.Unit) ? "" : $", #{l.Unit}")</h1>
     <p class="mb-0">@l.Neighborhood?.Name, @l.Neighborhood?.Area?.Name · @l.PropertyType.DisplayName() · @l.ListingType.DisplayName()</p>
 </div></section>
 
@@ -35,7 +36,7 @@
             </div>
 
             <div class="d-flex flex-wrap justify-content-between align-items-center my-3 gap-2">
-                <div class="listing-price fs-3">@l.PriceLabel()</div>
+                <div class="listing-price fs-3" data-live="price">@l.PriceLabel()</div>
                 <div class="d-flex gap-2">
                     @if (l.Status != ListingStatus.Active) { <span class="badge text-bg-warning fs-6">@l.Status.DisplayName()</span> }
                     @if (User.Identity?.IsAuthenticated == true)
@@ -108,4 +109,7 @@
         <div class="row g-4">@foreach (var s in Model.Similar) { <div class="col-md-4"><partial name="_ListingCard" model="s" /></div> }</div>
     }
 </div>
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/listing-live.js" asp-append-version="true"></script>
+}

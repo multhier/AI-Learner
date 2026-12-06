@@ -1,77 +1,77 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using NvhRealty.Web.Data;
-using NvhRealty.Web.Models.Entities;
+using NvhRealty.Bll.Services.Interfaces;
+using NvhRealty.Model.Enums;
+using NvhRealty.Web.Infrastructure;
 using NvhRealty.Web.Models.ViewModels;
-using NvhRealty.Web.Services;
 
 namespace NvhRealty.Web.Controllers;
 
 /// <summary>
 /// İlanlar. Menüdeki "Properties" alt başlıklarının karşılığı:
 /// Sales, Rentals, Commercial, Open House, Short Term.
+/// Controller yalnızca HTTP ile ilgilenir; arama kuralları Bll'deki IListingService'tedir.
 /// </summary>
 [Route("properties")]
 public class PropertiesController : Controller
 {
-    private readonly ListingSearchService _search;
-    private readonly AppDbContext _db;
+    private readonly IListingService _listings;
+    private readonly IFavoriteService _favorites;
+    private readonly IInquiryService _inquiries;
 
-    public PropertiesController(ListingSearchService search, AppDbContext db)
+    public PropertiesController(IListingService listings, IFavoriteService favorites, IInquiryService inquiries)
     {
-        _search = search;
-        _db = db;
+        _listings = listings;
+        _favorites = favorites;
+        _inquiries = inquiries;
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index([FromQuery] ListingSearchQuery q) =>
-        View("Index", await _search.SearchAsync(q, q.Type == ListingType.Rental ? "Kiralık İlanlar" : q.Type == ListingType.Sale ? "Satılık İlanlar" : "Tüm İlanlar"));
+    public Task<IActionResult> Index([FromQuery] ListingSearchQuery q, CancellationToken ct) =>
+        Run(q, q.Type == ListingType.Rental ? "Kiralık İlanlar" : q.Type == ListingType.Sale ? "Satılık İlanlar" : "Tüm İlanlar", ct);
 
     [HttpGet("sales")]
-    public Task<IActionResult> Sales([FromQuery] ListingSearchQuery q) { q.Type = ListingType.Sale; return Run(q, "Satılık İlanlar"); }
+    public Task<IActionResult> Sales([FromQuery] ListingSearchQuery q, CancellationToken ct) { q.Type = ListingType.Sale; return Run(q, "Satılık İlanlar", ct); }
 
     [HttpGet("rentals")]
-    public Task<IActionResult> Rentals([FromQuery] ListingSearchQuery q) { q.Type = ListingType.Rental; return Run(q, "Kiralık İlanlar"); }
+    public Task<IActionResult> Rentals([FromQuery] ListingSearchQuery q, CancellationToken ct) { q.Type = ListingType.Rental; return Run(q, "Kiralık İlanlar", ct); }
 
     [HttpGet("commercial")]
-    public Task<IActionResult> Commercial([FromQuery] ListingSearchQuery q) { q.Commercial = true; return Run(q, "Ticari Gayrimenkul"); }
+    public Task<IActionResult> Commercial([FromQuery] ListingSearchQuery q, CancellationToken ct) { q.Commercial = true; return Run(q, "Ticari Gayrimenkul", ct); }
 
     [HttpGet("open-house")]
-    public Task<IActionResult> OpenHouse([FromQuery] ListingSearchQuery q) { q.OpenHouse = true; q.Mls = false; return Run(q, "Açık Ev Günleri"); }
+    public Task<IActionResult> OpenHouse([FromQuery] ListingSearchQuery q, CancellationToken ct) { q.OpenHouse = true; q.Mls = false; return Run(q, "Açık Ev Günleri", ct); }
 
     [HttpGet("short-term")]
-    public Task<IActionResult> ShortTerm([FromQuery] ListingSearchQuery q) { q.Type = ListingType.Rental; q.ShortTerm = true; return Run(q, "Kısa Dönem Kiralık"); }
+    public Task<IActionResult> ShortTerm([FromQuery] ListingSearchQuery q, CancellationToken ct) { q.Type = ListingType.Rental; q.ShortTerm = true; return Run(q, "Kısa Dönem Kiralık", ct); }
 
-    private async Task<IActionResult> Run(ListingSearchQuery q, string heading) =>
-        View("Index", await _search.SearchAsync(q, heading));
+    private async Task<IActionResult> Run(ListingSearchQuery q, string heading, CancellationToken ct)
+    {
+        q.Page = Math.Max(1, q.Page);
+        q.PageSize = q.View == "map" ? 200 : Math.Clamp(q.PageSize, 6, 48);
+        var result = await _listings.SearchAsync(q, ct);
+        return View("Index", new ListingSearchResult
+        {
+            Query = q,
+            Items = result.Items,
+            TotalCount = result.TotalCount,
+            Areas = await _listings.GetAreasWithNeighborhoodsAsync(ct),
+            Heading = heading
+        });
+    }
 
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> Details(int id)
+    public async Task<IActionResult> Details(int id, CancellationToken ct)
     {
-        var listing = await _db.Listings.AsNoTracking()
-            .Include(l => l.Neighborhood).ThenInclude(n => n!.Area)
-            .Include(l => l.Agent)
-            .Include(l => l.Photos.OrderBy(p => p.SortOrder))
-            .FirstOrDefaultAsync(l => l.Id == id);
+        var listing = await _listings.GetDetailsAsync(id, ct);
         if (listing is null) return NotFound();
 
-        var similar = await _db.Listings.AsNoTracking()
-            .Include(l => l.Neighborhood).Include(l => l.Photos)
-            .Where(l => l.Id != id && l.ListingType == listing.ListingType && l.Status == ListingStatus.Active
-                        && l.Neighborhood!.AreaId == listing.Neighborhood!.AreaId)
-            .OrderBy(l => Math.Abs(l.Bedrooms - listing.Bedrooms)).ThenByDescending(l => l.ListedOn)
-            .Take(3).ToListAsync();
-
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var fav = userId != null && await _db.FavoriteListings.AnyAsync(f => f.UserId == userId && f.ListingId == id);
-
+        var userId = User.UserId();
         return View(new ListingDetailsViewModel
         {
             Listing = listing,
-            Similar = similar,
-            IsFavorite = fav,
+            Similar = await _listings.GetSimilarAsync(listing, 3, ct),
+            IsFavorite = userId != null && await _favorites.IsFavoriteAsync(userId, id, ct),
             Contact = new ContactFormModel
             {
                 ListingId = id,
@@ -83,36 +83,23 @@ public class PropertiesController : Controller
     }
 
     [Authorize, HttpPost("{id:int}/favorite"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> ToggleFavorite(int id)
+    public async Task<IActionResult> ToggleFavorite(int id, CancellationToken ct)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        if (!await _db.Listings.AnyAsync(l => l.Id == id)) return NotFound();
-        var fav = await _db.FavoriteListings.FindAsync(userId, id);
-        if (fav is null) _db.FavoriteListings.Add(new FavoriteListing { UserId = userId, ListingId = id });
-        else _db.FavoriteListings.Remove(fav);
-        await _db.SaveChangesAsync();
+        var result = await _favorites.ToggleAsync(User.UserId()!, id, ct);
+        if (!result.Succeeded) return NotFound();
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    /// <summary>"Create Alert" — mevcut aramayı e-posta uyarısı olarak kaydeder.</summary>
+    /// <summary>"Create Alert": mevcut aramayı e-posta uyarısı olarak kaydeder.</summary>
     [HttpPost("alert"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateAlert(AlertFormModel model)
+    public async Task<IActionResult> CreateAlert(AlertFormModel model, CancellationToken ct)
     {
-        if (!ModelState.IsValid)
-        {
-            TempData["Error"] = "Uyarı oluşturmak için geçerli bir e-posta girin.";
-        }
-        else
-        {
-            _db.SearchAlerts.Add(new SearchAlert
-            {
-                Email = model.Email,
-                QueryString = model.QueryString.Length > 2000 ? model.QueryString[..2000] : model.QueryString,
-                UserId = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            });
-            await _db.SaveChangesAsync();
-            TempData["Success"] = "Teşekkürler! Arama uyarınız oluşturuldu.";
-        }
+        var result = ModelState.IsValid
+            ? await _inquiries.CreateAlertAsync(model.Email, model.QueryString, User.UserId(), ct)
+            : null;
+        if (result?.Succeeded == true) TempData["Success"] = "Teşekkürler! Arama uyarınız oluşturuldu.";
+        else TempData["Error"] = "Uyarı oluşturmak için geçerli bir e-posta girin.";
+
         var back = model.QueryString.StartsWith('/') && !model.QueryString.StartsWith("//") ? model.QueryString : "/properties";
         return LocalRedirect(back);
     }

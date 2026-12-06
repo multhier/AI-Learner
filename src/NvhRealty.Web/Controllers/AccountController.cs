@@ -1,10 +1,10 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using NvhRealty.Web.Data;
-using NvhRealty.Web.Models.Entities;
+using NvhRealty.Bll.Services.Interfaces;
+using NvhRealty.Dal.Identity;
+using NvhRealty.Model.Enums;
+using NvhRealty.Web.Infrastructure;
 using NvhRealty.Web.Models.ViewModels;
 
 namespace NvhRealty.Web.Controllers;
@@ -15,13 +15,13 @@ public class AccountController : Controller
 {
     private readonly SignInManager<ApplicationUser> _signIn;
     private readonly UserManager<ApplicationUser> _users;
-    private readonly AppDbContext _db;
+    private readonly IFavoriteService _favorites;
 
-    public AccountController(SignInManager<ApplicationUser> signIn, UserManager<ApplicationUser> users, AppDbContext db)
+    public AccountController(SignInManager<ApplicationUser> signIn, UserManager<ApplicationUser> users, IFavoriteService favorites)
     {
         _signIn = signIn;
         _users = users;
-        _db = db;
+        _favorites = favorites;
     }
 
     [HttpGet("login")]
@@ -73,14 +73,6 @@ public class AccountController : Controller
     }
 
     [Authorize, HttpGet("favorites")]
-    public async Task<IActionResult> Favorites()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        var listings = await _db.FavoriteListings.AsNoTracking()
-            .Where(f => f.UserId == userId).OrderByDescending(f => f.CreatedAt)
-            .Select(f => f.Listing!)
-            .Include(l => l.Neighborhood).Include(l => l.Photos)
-            .ToListAsync();
-        return View(listings);
-    }
+    public async Task<IActionResult> Favorites(CancellationToken ct) =>
+        View(await _favorites.GetFavoritesAsync(User.UserId()!, ct));
 }

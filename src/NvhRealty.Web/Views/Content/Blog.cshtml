@@ -29,11 +29,11 @@
                 @foreach (var year in Model.Archive)
                 {
                     <details open="@(year == Model.Archive.First())">
-                        <summary>@year.Key</summary>
-                        @foreach (var month in year.GroupBy(p => p.PublishedOn.Month))
+                        <summary>@year.Year</summary>
+                        @foreach (var month in year.Months)
                         {
-                            <div class="ms-3 mt-1"><strong class="small">@tr.DateTimeFormat.GetMonthName(month.Key)</strong>
-                                <ul class="list-unstyled ms-2 mb-1">@foreach (var p in month) { <li class="small"><a href="@basePath/@p.Slug">@p.Title</a></li> }</ul>
+                            <div class="ms-3 mt-1"><strong class="small">@tr.DateTimeFormat.GetMonthName(month.Month)</strong>
+                                <ul class="list-unstyled ms-2 mb-1">@foreach (var p in month.Posts) { <li class="small"><a href="@basePath/@p.Slug">@p.Title</a></li> }</ul>
                             </div>
                         }
                     </details>

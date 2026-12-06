@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using NvhRealty.Web.Data;
-using NvhRealty.Web.Models.Entities;
+using NvhRealty.Bll.Models;
+using NvhRealty.Bll.Services.Interfaces;
+using NvhRealty.Web.Infrastructure;
 using NvhRealty.Web.Models.ViewModels;
 
 namespace NvhRealty.Web.Controllers;
@@ -9,8 +9,14 @@ namespace NvhRealty.Web.Controllers;
 /// <summary>İletişim, Kariyer (Interview Application) ve "List With Us" (owners) formları.</summary>
 public class FormsController : Controller
 {
-    private readonly AppDbContext _db;
-    public FormsController(AppDbContext db) => _db = db;
+    private readonly IInquiryService _inquiries;
+    private readonly IContentPageService _pages;
+
+    public FormsController(IInquiryService inquiries, IContentPageService pages)
+    {
+        _inquiries = inquiries;
+        _pages = pages;
+    }
 
     private static bool IsBot(BotProtectedForm f) => !string.IsNullOrEmpty(f.Website);
 
@@ -18,7 +24,7 @@ public class FormsController : Controller
     public IActionResult Contact() => View(new ContactFormModel());
 
     [HttpPost("contact"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Contact(ContactFormModel model)
+    public async Task<IActionResult> Contact(ContactFormModel model, CancellationToken ct)
     {
         var returnUrl = model.ReturnUrl is { } r && Url.IsLocalUrl(r) ? r : null;
         if (!ModelState.IsValid)
@@ -29,87 +35,50 @@ public class FormsController : Controller
         }
 
         if (!IsBot(model))
-        {
-            // Yalnızca gerçekten var olan danışman/ilan kayıtlarına bağla
-            int? agentId = model.AgentId is int a && await _db.Agents.AnyAsync(x => x.Id == a) ? a : null;
-            int? listingId = model.ListingId is int l && await _db.Listings.AnyAsync(x => x.Id == l) ? l : null;
-            _db.ContactMessages.Add(new ContactMessage
-            {
-                Type = listingId != null ? MessageType.ListingInquiry : agentId != null ? MessageType.AgentContact : MessageType.Contact,
-                Name = model.Name,
-                Email = model.Email,
-                Phone = model.Phone,
-                Message = model.Message,
-                AgentId = agentId,
-                ListingId = listingId
-            });
-            await _db.SaveChangesAsync();
-        }
+            await _inquiries.SubmitContactAsync(new ContactRequest(model.Name, model.Email, model.Phone, model.Message, model.AgentId, model.ListingId), ct);
 
         TempData["Success"] = "Mesajınız alındı. En kısa sürede size dönüş yapacağız.";
         return returnUrl is null ? RedirectToAction(nameof(Contact)) : LocalRedirect(returnUrl);
     }
 
     [HttpGet("owners")]
-    public async Task<IActionResult> Owners()
+    public async Task<IActionResult> Owners(CancellationToken ct)
     {
-        ViewBag.Page = await _db.ContentPages.AsNoTracking().FirstOrDefaultAsync(p => p.Slug == "owners");
+        ViewBag.Page = await _pages.GetBySlugAsync("owners", ct);
         return View(new OwnerFormModel());
     }
 
     [HttpPost("owners"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Owners(OwnerFormModel model)
+    public async Task<IActionResult> Owners(OwnerFormModel model, CancellationToken ct)
     {
         if (!ModelState.IsValid)
         {
-            ViewBag.Page = await _db.ContentPages.AsNoTracking().FirstOrDefaultAsync(p => p.Slug == "owners");
+            ViewBag.Page = await _pages.GetBySlugAsync("owners", ct);
             return View(model);
         }
         if (!IsBot(model))
-        {
-            _db.ContactMessages.Add(new ContactMessage
-            {
-                Type = MessageType.ListWithUs,
-                Name = model.Name,
-                Email = model.Email,
-                Phone = model.Phone,
-                PropertyAddress = model.PropertyAddress,
-                Message = $"[{(model.ListingType == ListingType.Sale ? "Satış" : "Kiralama")}] {model.Message}"
-            });
-            await _db.SaveChangesAsync();
-        }
+            await _inquiries.SubmitOwnerAsync(new OwnerRequest(model.Name, model.Email, model.Phone, model.PropertyAddress, model.ListingType, model.Message), ct);
         TempData["Success"] = "Talebiniz alındı. Danışmanlarımız mülkünüzle ilgili sizinle iletişime geçecek.";
         return RedirectToAction(nameof(Owners));
     }
 
     [HttpGet("careers")]
-    public async Task<IActionResult> Careers()
+    public async Task<IActionResult> Careers(CancellationToken ct)
     {
-        ViewBag.Page = await _db.ContentPages.AsNoTracking().FirstOrDefaultAsync(p => p.Slug == "careers");
+        ViewBag.Page = await _pages.GetBySlugAsync("careers", ct);
         return View(new CareerFormModel());
     }
 
     [HttpPost("careers"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Careers(CareerFormModel model)
+    public async Task<IActionResult> Careers(CareerFormModel model, CancellationToken ct)
     {
         if (!ModelState.IsValid)
         {
-            ViewBag.Page = await _db.ContentPages.AsNoTracking().FirstOrDefaultAsync(p => p.Slug == "careers");
+            ViewBag.Page = await _pages.GetBySlugAsync("careers", ct);
             return View(model);
         }
         if (!IsBot(model))
-        {
-            _db.CareerApplications.Add(new CareerApplication
-            {
-                FirstName = model.FirstName,
-                LastName = model.LastName,
-                Email = model.Email,
-                Phone = model.Phone,
-                LicenseStatus = model.LicenseStatus,
-                Message = model.Message
-            });
-            await _db.SaveChangesAsync();
-        }
+            await _inquiries.SubmitCareerAsync(new CareerRequest(model.FirstName, model.LastName, model.Email, model.Phone, model.LicenseStatus, model.Message), ct);
         TempData["Success"] = "Başvurunuz alındı. Teşekkür ederiz!";
         return RedirectToAction(nameof(Careers));
     }

@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using NvhRealty.Web.Data;
+using NvhRealty.Dal.Context;
+using NvhRealty.Dal.Interceptors;
 
 namespace NvhRealty.Tests;
 
@@ -20,7 +21,8 @@ public class AppFactory : WebApplicationFactory<Program>
         {
             var descriptor = services.Single(d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
             services.Remove(descriptor);
-            services.AddDbContext<AppDbContext>(o => o.UseInMemoryDatabase(_dbName));
+            services.AddDbContext<AppDbContext>((sp, o) => o.UseInMemoryDatabase(_dbName)
+                .AddInterceptors(sp.GetRequiredService<TimestampInterceptor>()));
         });
     }
 }
@@ -42,7 +44,7 @@ public class SiteTests : IClassFixture<AppFactory>
     [InlineData("/properties/open-house")]
     [InlineData("/properties/short-term")]
     [InlineData("/properties/sales?View=map")]
-    [InlineData("/properties/rentals?View=split&Sort=price_desc&MinBeds=1&Doorman=true")]
+    [InlineData("/properties/rentals?View=split&Sort=PriceDesc&MinBeds=1&Doorman=true")]
     [InlineData("/properties/1")]
     [InlineData("/agents")]
     [InlineData("/agents?letter=M")]
@@ -60,6 +62,7 @@ public class SiteTests : IClassFixture<AppFactory>
     [InlineData("/resources/buyers")]
     [InlineData("/account/login")]
     [InlineData("/account/register")]
+    [InlineData("/okubeni")]
     public async Task Public_pages_render(string url)
     {
         var res = await Client().GetAsync(url);
@@ -142,10 +145,29 @@ public class SiteTests : IClassFixture<AppFactory>
 
         foreach (var url in new[] { "/admin/listings", "/admin/listings/create", "/admin/listings/edit/1", "/admin/agents", "/admin/agents/edit/1",
                                     "/admin/posts", "/admin/posts/create", "/admin/testimonials", "/admin/testimonials/edit/1",
-                                    "/admin/pages", "/admin/pages/edit/1", "/admin/messages", "/admin/messages?tab=applications", "/admin/settings" })
+                                    "/admin/pages", "/admin/pages/edit/1", "/admin/messages", "/admin/messages?tab=applications", "/admin/settings", "/admin/chat" })
         {
             var r = await client.GetAsync(url);
             Assert.True(r.StatusCode == HttpStatusCode.OK, $"{url} → {(int)r.StatusCode}");
         }
+    }
+
+    [Fact]
+    public async Task Okubeni_page_uses_bootstrap_accordion()
+    {
+        var html = await Client().GetStringAsync("/okubeni");
+        Assert.Contains("class=\"accordion\"", html);
+        Assert.Contains("data-bs-toggle=\"collapse\"", html);
+        Assert.Contains("Unit of Work", html);
+    }
+
+    [Fact]
+    public async Task Layout_contains_chat_widget_and_sets_visitor_cookie()
+    {
+        var res = await Client().GetAsync("/");
+        var html = await res.Content.ReadAsStringAsync();
+        Assert.Contains("id=\"chat-widget\"", html);
+        Assert.Contains("signalr.min.js", html);
+        Assert.Contains(res.Headers.GetValues("Set-Cookie"), c => c.StartsWith("chat_visitor=") && c.Contains("httponly"));
     }
 }

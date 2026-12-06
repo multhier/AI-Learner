@@ -1,9 +1,9 @@
 @{
     ViewData["Title"] = "Gelen Kutusu";
     string tab = ViewBag.Tab;
-    var messages = (List<ContactMessage>)ViewBag.Messages;
-    var apps = (List<CareerApplication>)ViewBag.Applications;
-    var alerts = (List<SearchAlert>)ViewBag.Alerts;
+    var messages = (IReadOnlyList<ContactMessage>)ViewBag.Messages;
+    var apps = (IReadOnlyList<CareerApplication>)ViewBag.Applications;
+    var alerts = (IReadOnlyList<SearchAlert>)ViewBag.Alerts;
 }
 <h1 class="h3 mb-3">Gelen Kutusu</h1>
 <ul class="nav nav-tabs mb-3">

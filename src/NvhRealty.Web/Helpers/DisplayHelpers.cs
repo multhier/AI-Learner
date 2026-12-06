@@ -1,7 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Reflection;
-using NvhRealty.Web.Models.Entities;
+using NvhRealty.Model.Entities;
+using NvhRealty.Model.Enums;
 
 namespace NvhRealty.Web.Helpers;
 

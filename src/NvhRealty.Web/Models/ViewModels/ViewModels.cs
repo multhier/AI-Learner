@@ -1,5 +1,8 @@
 using System.ComponentModel.DataAnnotations;
-using NvhRealty.Web.Models.Entities;
+using NvhRealty.Bll.Models;
+using NvhRealty.Core.Results;
+using NvhRealty.Model.Entities;
+using NvhRealty.Model.Enums;
 
 namespace NvhRealty.Web.Models.ViewModels;
 
@@ -39,9 +42,9 @@ public class ListingDetailsViewModel
 public class BlogIndexViewModel
 {
     public PostCategory Category { get; init; }
-    public PagedList<Post> Posts { get; init; } = new();
+    public PagedResult<Post> Posts { get; init; } = PagedResult<Post>.Empty();
     /// <summary>Arşiv: Yıl → Ay → yazılar</summary>
-    public IReadOnlyList<IGrouping<int, Post>> Archive { get; init; } = Array.Empty<IGrouping<int, Post>>();
+    public IReadOnlyList<PostArchiveYear> Archive { get; init; } = Array.Empty<PostArchiveYear>();
 }
 
 public class ContentPageViewModel

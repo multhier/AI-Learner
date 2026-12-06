@@ -156,7 +156,7 @@
             <select class="form-select form-select-sm w-auto" aria-label="Sıralama" onchange="location.href=this.value">
                 @foreach (var o in ListingSearchResult.SortOptions)
                 {
-                    <option value="@UrlWith("Sort", o.Value)" selected="@(q.Sort == o.Value)">@o.Label</option>
+                    <option value="@UrlWith("Sort", o.Value.ToString())" selected="@(q.Sort == o.Value)">@o.Label</option>
                 }
             </select>
             <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#alertForm">Uyarı Oluştur</button>

@@ -1,4 +1,4 @@
-@model List<ContentPage>
+@model IReadOnlyList<ContentPage>
 @{ ViewData["Title"] = "Sayfalar"; }
 <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">İçerik Sayfaları</h1><a href="/admin/pages/create" class="btn btn-primary">+ Yeni sayfa</a></div>
 <table class="table table-hover bg-white align-middle">
@@ -7,7 +7,7 @@
     @foreach (var p in Model)
     {
         <tr>
-            <td><code>@p.Slug</code></td><td>@p.Title</td><td><a href="/page/@p.Slug" target="_blank">/page/@p.Slug</a></td><td>@p.UpdatedAt.ToLocalTime().ToString("dd.MM.yyyy")</td>
+            <td><code>@p.Slug</code></td><td>@p.Title</td><td><a href="/page/@p.Slug" target="_blank">/page/@p.Slug</a></td><td>@((p.UpdatedAt ?? p.CreatedAt).ToLocalTime().ToString("dd.MM.yyyy"))</td>
             <td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="/admin/pages/edit/@p.Id">Düzenle</a> <partial name="_DeleteButton" model="@($"/admin/pages/delete/{p.Id}")" /></td>
         </tr>
     }

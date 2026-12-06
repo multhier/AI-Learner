@@ -1,0 +1,39 @@
+@using System.Security.Claims
+@{
+    ViewData["Title"] = "Canlı Destek";
+    var myUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Canlı Destek</h1>
+    <span class="badge bg-secondary" id="staff-status">Bağlanıyor…</span>
+</div>
+<p class="text-muted small">Ziyaretçiler sitenin sağ altındaki panelden yazar. Mesajlar SignalR ile anında gelir.
+    Kendi gönderdiğiniz mesajları <strong>düzenleyebilir</strong> veya <strong>silebilirsiniz</strong>.</p>
+
+<div class="row g-3" id="staff-chat" data-user-id="@myUserId">
+    <div class="col-md-4">
+        <div class="list-group" id="conversation-list" aria-label="Sohbetler">
+            <div class="list-group-item text-muted small">Yükleniyor…</div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card staff-conversation">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong id="conversation-title">Bir sohbet seçin</strong>
+                <button type="button" class="btn btn-sm btn-outline-danger" id="close-conversation" hidden>Sohbeti sonlandır</button>
+            </div>
+            <ol class="chat-messages list-unstyled mb-0" id="staff-messages"></ol>
+            <div class="chat-typing small text-muted px-3" id="staff-typing" hidden>Ziyaretçi yazıyor…</div>
+            <form class="chat-form" id="staff-form" hidden>
+                <textarea class="form-control form-control-sm" rows="2" maxlength="1000" placeholder="Yanıtınızı yazın…" aria-label="Yanıt"></textarea>
+                <button type="submit" class="btn btn-primary btn-sm">Gönder</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/microsoft-signalr/signalr.min.js"></script>
+    <script src="~/js/chat-render.js" asp-append-version="true"></script>
+    <script src="~/js/admin-chat.js" asp-append-version="true"></script>
+}

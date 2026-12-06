@@ -1,4 +1,4 @@
-@model List<Testimonial>
+@model IReadOnlyList<Testimonial>
 @{ ViewData["Title"] = "Müşteri Yorumları"; var s = await SiteSettings.GetAllAsync(); }
 <section class="page-header"><div class="container"><h1>Müşteri Yorumları</h1><p class="mb-0">@s["Slogan"]</p></div></section>
 <div class="container py-4">

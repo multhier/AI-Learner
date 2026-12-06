@@ -24,15 +24,71 @@ Analizin ayrıntıları: [docs/reverse-engineering-report.md](docs/reverse-engin
 - İlan, danışman, blog/haber, yorum ve sayfa yönetimi (CRUD, fotoğraf yükleme).
 - Gelen kutusu: mesajlar, kariyer başvuruları, arama uyarıları.
 - Site ayarları: şirket adı, adres, telefon, sosyal medya.
+- **Canlı Destek** (`/admin/chat`): ziyaretçi sohbetleri, okunmamış sayısı, yanıtlama, sohbeti sonlandırma.
+
+**Gerçek zamanlı (SignalR)**
+- Sağ altta **canlı destek paneli**. Ziyaretçi ve danışman anında yazışır.
+- Kullanıcı **kendi mesajını düzenleyebilir** veya silebilir. Değişiklik karşı tarafa anında yansır. Yetki sunucuda kontrol edilir: kimse başkasının mesajını değiştiremez.
+- "Yazıyor…" göstergesi.
+- İlan detay sayfası: yönetici fiyatı veya durumu değiştirince sayfa yenilenmeden güncellenir.
+- **Okubeni** (`/okubeni`): projenin adım adım nasıl yapıldığını anlatan Bootstrap accordion sayfası.
 
 ## Teknoloji
 
-- .NET 8, ASP.NET Core MVC (Razor), ASP.NET Core Identity
+- .NET 8, ASP.NET Core MVC (Razor), ASP.NET Core Identity, **SignalR**
 - Entity Framework Core 8 + **SQL Server** (code-first migration)
+- Onion mimari, Repository + **Unit of Work**, Specification, SOLID
 - Bootstrap 5, jQuery validation, Leaflet
-- xUnit + `WebApplicationFactory` entegrasyon testleri
+- xUnit + `WebApplicationFactory` entegrasyon testleri, SignalR istemcisiyle hub testleri
+
+## Mimari (Onion)
+
+```
+            ┌──────────────────────────────────────────┐
+            │ Web  (MVC, SignalR hub'ları, Identity UI)│
+            │   ┌──────────────────────────────────┐   │
+            │   │ Dal (EF Core, Repository, UoW,   │   │
+            │   │      Identity, Migration, Seed)  │   │
+            │   │   ┌──────────────────────────┐   │   │
+            │   │   │ Bll (servisler, arayüzler│   │   │
+            │   │   │      specification)      │   │   │
+            │   │   │   ┌──────────────────┐   │   │   │
+            │   │   │   │ Model (entity)   │   │   │   │
+            │   │   │   │  ┌────────────┐  │   │   │   │
+            │   │   │   │  │    Core    │  │   │   │   │
+            │   │   │   │  └────────────┘  │   │   │   │
+            │   │   │   └──────────────────┘   │   │   │
+            │   │   └──────────────────────────┘   │   │
+            │   └──────────────────────────────────┘   │
+            └──────────────────────────────────────────┘
+                 Bağımlılıklar yalnızca içe doğru
+```
+
+| Proje | Katman | Bağımlı olduğu | İçerik |
+|---|---|---|---|
+| `NvhRealty.Core` | Ortak soyutlamalar | hiçbir proje | `IEntity`, `BaseEntity`, `IRepository<T>`, `IUnitOfWork`, `PagedResult`, `OperationResult`, `IDateTimeProvider`, `IFileStorage` |
+| `NvhRealty.Model` | Domain | Core | Her entity ayrı dosyada (`Entities/Listing.cs`, `Entities/Agent.cs` ...), enum'lar `Enums/` altında |
+| `NvhRealty.Bll` | Application | Core, Model | Servis arayüzleri ve uygulamaları, repository arayüzleri, `IAppUnitOfWork`, `ListingSpecification`, `IListingChangeNotifier` |
+| `NvhRealty.Dal` | Infrastructure | Core, Model, Bll | `AppDbContext`, tablo başına `IEntityTypeConfiguration`, repository'ler, `UnitOfWork`, `TimestampInterceptor`, Identity (`ApplicationUser`), migration'lar, seed |
+| `NvhRealty.Web` | Presentation | Bll; Dal yalnızca kayıt (`AddDal`) ve Identity için | Controller'lar, view'lar, `ChatHub`, `ListingHub`, `SignalRListingChangeNotifier`, `LocalFileStorage` |
+
+SOLID'in projedeki karşılıkları:
+- **S:** Controller yalnızca HTTP; kural servislerde; zaman damgası interceptor'da.
+- **O:** Özel repository'ler genel `Repository<T>`'den türer; yeni bildirim kanalı `IListingChangeNotifier` ile eklenir.
+- **L:** `IAppUnitOfWork`, `IUnitOfWork` yerine her yerde kullanılabilir.
+- **I:** `IReadRepository<T>` ve `IRepository<T>` ayrı.
+- **D:** Bll, EF Core'u ve SignalR'ı bilmez; arayüzlere bağlıdır.
 
 ## Kurulum
+
+### Visual Studio (önerilen)
+
+1. `NvhRealty.sln` dosyasını açın. Başlangıç projesi **NvhRealty.Web**.
+2. **F5**'e basın.
+3. Uygulama açılırken LocalDB'de `NvhRealty` veritabanını **otomatik oluşturur**, tabloları kurar (migration) ve demo verileri ekler.
+4. Giriş: `admin@example.com` / `Admin12345` → `/admin`, canlı destek için `/admin/chat`.
+
+LocalDB, Visual Studio'nun "ASP.NET and web development" iş yüküyle birlikte gelir.
 
 ### 1. Veritabanı
 
@@ -66,7 +122,7 @@ SQL'i elle uygulamak isterseniz idempotent betik [database/schema.sql](database/
 
 ```bash
 dotnet tool restore
-dotnet ef migrations script --idempotent -p src/NvhRealty.Web -o database/schema.sql
+dotnet ef migrations script --idempotent -p src/NvhRealty.Dal -s src/NvhRealty.Web -o database/schema.sql
 ```
 
 ### 3. Testler
@@ -76,25 +132,32 @@ dotnet test
 ```
 
 Testler EF InMemory veritabanıyla çalışır (SQL Server gerekmez). Kapsadıkları:
-- tüm genel sayfalar,
+- tüm genel sayfalar (Okubeni dahil),
 - arama filtresi,
 - eski URL yönlendirmeleri,
 - iletişim formunun kaydı,
-- yönetici girişi ve panel sayfaları.
+- yönetici girişi ve panel sayfaları,
+- `ChatService` düzenleme yetkisi: ziyaretçi ve danışman yalnızca kendi mesajını düzenleyebilir,
+- `ChatHub` uçtan uca (SignalR istemcisiyle): gönderme, düzenleme, canlı yayın, yetkisiz erişim,
+- Unit of Work transaction'ı ile ilan güncelleme (fotoğraflar değişir, `CreatedAt` korunur).
+
+Yeni migration eklemek için:
+
+```bash
+dotnet ef migrations add <Ad> -p src/NvhRealty.Dal -s src/NvhRealty.Web -o Migrations
+```
 
 ## Proje yapısı
 
 ```
-src/NvhRealty.Web/
-  Controllers/          Home, Properties, Agents, Content, Forms, Account, Legacy
-  Areas/Admin/          Yönetim paneli (controller + view)
-  Data/                 AppDbContext, DbSeeder, Migrations, Seed/neighborhoods.json
-  Models/Entities/      Listing, Agent, Neighborhood, Post, Testimonial, ContentPage, ...
-  Models/ViewModels/    Arama sorgusu, form modelleri
-  Services/             ListingSearchService, SiteSettingsService, FileStorageService
-  Views/                Razor görünümleri
-tests/NvhRealty.Tests/  Entegrasyon testleri
-database/schema.sql     MSSQL şema betiği
+src/
+  NvhRealty.Core/     Entities/ Repositories/ UnitOfWork/ Results/ Abstractions/
+  NvhRealty.Model/    Entities/ (her entity ayrı dosya)  Enums/
+  NvhRealty.Bll/      Services/ Services/Interfaces/ Repositories/ UnitOfWork/ Specifications/ Models/ Abstractions/
+  NvhRealty.Dal/      Context/ Configurations/ Repositories/ UnitOfWork/ Interceptors/ Identity/ Seed/ Migrations/
+  NvhRealty.Web/      Controllers/ Areas/Admin/ Hubs/ Infrastructure/ Views/ wwwroot/
+tests/NvhRealty.Tests/  Entegrasyon, servis ve SignalR hub testleri
+database/schema.sql     MSSQL şema betiği (idempotent)
 docs/                   Tersine mühendislik raporu
 ```
 

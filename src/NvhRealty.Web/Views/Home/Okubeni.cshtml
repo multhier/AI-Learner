@@ -1,0 +1,121 @@
+@{
+    ViewData["Title"] = "Okubeni";
+    ViewData["Description"] = "Bu projenin adım adım nasıl yapıldığı: tersine mühendislik, onion mimari, Unit of Work, SignalR canlı destek ve MSSQL.";
+
+    // Her adım: başlık, neden, ne yapıldı (HTML). Sıra = yapılış sırası.
+    var steps = new (string Title, string Why, string What)[]
+    {
+        ("İstek ve başlangıç noktası",
+         "Amaç, nvhny.com adlı New York emlak sitesinin işlevlerini ASP.NET Core MVC ve MSSQL ile yeniden yazmaktı. Kaynak kod elimizde olmadığı için önce sitenin dışarıdan nasıl çalıştığını anlamamız gerekiyordu.",
+         "<ul><li>Hedef: aynı sayfalar, aynı filtreler, aynı rota yapısı.</li><li>Teknoloji: .NET 8, ASP.NET Core MVC, EF Core 8, SQL Server.</li><li>Kural: orijinal şirketin metin, isim ve görsellerini <strong>kopyalamamak</strong>. Yapıyı almak, içeriği kurgusal demo veriyle doldurmak.</li></ul>"),
+
+        ("REA kurulumu: <code>npx rea-agents setup</code>",
+         "Tahmin yürütmek yerine kanıta dayalı çalışmak istedim. REA (Reverse Engineer Anything) her bulguya bir Evidence ID verir, sonradan doğrulanabilir.",
+         "<pre>npx rea-agents setup --client claude_code</pre><p>Bu komut REA'nın MCP sunucusunu ve ajan becerilerini kurdu. Ardından headless Chromium yalnızca <code>127.0.0.1:9222</code> üzerinde debug portuyla açıldı.</p>"),
+
+        ("Siteye erişim",
+         "İlk denemede çalışma ortamının ağ politikası siteyi engelledi (proxy 403).",
+         "<p>Ortamın izinli host listesine site eklendi, sonra REA ile sayfa yakalandı. Engel aşılmadan devam etmek tahmine dayalı bir kopya demek olurdu.</p>"),
+
+        ("REA ile analiz",
+         "Sitenin SPA mı yoksa sunucu taraflı mı olduğunu, hangi kütüphaneleri ve hangi URL yapısını kullandığını öğrenmek gerekiyordu.",
+         "<ul><li><code>list-browser-targets</code> → hedef sayfa.</li><li><code>inspect-web-page</code> → DOM, script ve kaynak envanteri. Sonuç: <code>author=RealtyMX</code>, ColdFusion <code>index.cfm?page=...</code>, Bootstrap 3, jQuery.</li><li><code>analyze-web-bundle</code> → 15 script, SPA rotası veya JSON API <strong>yok</strong>. Sayfalar sunucuda üretiliyor.</li></ul><p>Bu, MVC (sunucu taraflı Razor) seçiminin doğru olduğunu gösterdi. Ayrıntılar <code>docs/reverse-engineering-report.md</code> dosyasında.</p>"),
+
+        ("Rota ve veri modelinin çıkarılması",
+         "Veritabanı dışarıdan görünmez. Tabloları, ekranda görünen alanlardan çıkarmak gerekiyordu.",
+         "<p>Menüdeki 19 sayfa indirildi. İlan kartı → <code>Listings</code>; \"More\" filtresi → ilan kolonları; semt seçici → <code>Areas</code>/<code>Neighborhoods</code> (189 semt, gömülü JSON); danışman listesi → <code>Agents</code>; formlar → <code>ContactMessages</code>, <code>CareerApplications</code>, <code>SearchAlerts</code>. Eski <code>index.cfm</code> adresleri 301 ile yeni rotalara yönlendirildi.</p>"),
+
+        ("İlk sürüm: tek projelik MVC",
+         "Önce çalışan bir şey görmek, sonra mimariyi iyileştirmek istedim.",
+         "<p>Tek bir Web projesinde controller'lar doğrudan <code>DbContext</code> kullanıyordu. İlanlar, filtreler, harita görünümü, danışmanlar, blog, formlar, üyelik ve yönetim paneli bu sürümde tamamlandı. 37 entegrasyon testi yazıldı.</p><p class=\"mb-0\"><strong>Sorun:</strong> iş kuralları controller'lara dağılmıştı, test etmek ve değiştirmek zordu.</p>"),
+
+        ("Neden onion (soğan) mimari?",
+         "Bağımlılıkların hep içe doğru akması gerekiyordu. İş kuralları veritabanını veya web'i tanımamalıydı.",
+         "<table class=\"table table-sm layer-table\"><thead><tr><th>Proje</th><th>Rol</th><th>Bağımlı olduğu</th></tr></thead><tbody><tr><td>Core</td><td>Ortak soyutlamalar</td><td>hiçbir proje</td></tr><tr><td>Model</td><td>Domain (entity'ler)</td><td>Core</td></tr><tr><td>Bll</td><td>Application (servisler, arayüzler)</td><td>Core, Model</td></tr><tr><td>Dal</td><td>Infrastructure (EF, repository'ler, Identity)</td><td>Core, Model, Bll</td></tr><tr><td>Web</td><td>Presentation (MVC, SignalR)</td><td>Bll; Dal yalnızca kayıt ve Identity için</td></tr></tbody></table>"),
+
+        ("Core: ortak soyutlamalar",
+         "Her katmanın paylaştığı ama hiçbir teknolojiye bağlı olmayan sözleşmeler burada durur.",
+         "<p><code>IEntity</code>, <code>BaseEntity</code>, <code>IHasTimestamps</code>, <code>IReadRepository&lt;T&gt;</code> / <code>IRepository&lt;T&gt;</code> (Interface Segregation), <code>IUnitOfWork</code>, <code>PagedResult&lt;T&gt;</code>, <code>OperationResult</code>, <code>IDateTimeProvider</code>, <code>IFileStorage</code>.</p>"),
+
+        ("Model: her entity ayrı dosyada",
+         "Tüm entity'leri tek <code>Entities.cs</code> dosyasında tutmak Single Responsibility ilkesine aykırıydı ve dosyayı büyütüyordu.",
+         "<p><code>Model/Entities</code> altında 15 dosya (<code>Listing.cs</code>, <code>Agent.cs</code>, <code>ChatMessage.cs</code> ...), <code>Model/Enums</code> altında 9 enum dosyası var. Identity'ye bağlı <code>ApplicationUser</code> domain'i kirletmesin diye Dal katmanına taşındı.</p>"),
+
+        ("Bll: iş kuralları",
+         "Controller'lar yalnızca HTTP ile ilgilenmeli. Arama, doğrulama, slug üretimi, yetki gibi kurallar test edilebilir servislerde olmalı.",
+         "<ul><li>Her servis bir arayüzün arkasında: <code>IListingService</code>, <code>IChatService</code>, <code>IInquiryService</code> ...</li><li><strong>Specification:</strong> <code>ListingSpecification</code> filtreleri ifade ağacı olarak üretir, Dal yalnızca uygular.</li><li><strong>Dependency Inversion:</strong> Bll, SignalR'ı bilmez. <code>IListingChangeNotifier</code> arayüzünü bilir, Web bunu SignalR ile uygular.</li><li>Repository arayüzleri (<code>IListingRepository</code> ...) ve <code>IAppUnitOfWork</code> Bll'de tanımlı, uygulaması Dal'da.</li></ul>"),
+
+        ("Dal: EF Core, Repository ve Unit of Work",
+         "Veriye erişim tek yerde toplanmalı ve bir iş adımındaki tüm değişiklikler tek seferde kaydedilmeliydi.",
+         "<ul><li><code>AppDbContext</code> + her tablo için ayrı <code>IEntityTypeConfiguration</code> sınıfı.</li><li>Genel <code>Repository&lt;T&gt;</code> ve ondan türeyen özel repository'ler (Open/Closed).</li><li><code>UnitOfWork</code>: repository'leri tembel (lazy) oluşturur, hepsi aynı context'i paylaşır. <code>ExecuteInTransactionAsync</code>, SQL Server'ın yeniden deneme stratejisiyle uyumlu transaction açar.</li><li><code>TimestampInterceptor</code>: CreatedAt/UpdatedAt'i otomatik doldurur.</li><li>ASP.NET Core Identity, seed verileri ve migration'lar da burada.</li></ul>"),
+
+        ("Web: ince controller'lar",
+         "Sunum katmanı iş kuralı içermemeli.",
+         "<p>Controller'lar artık <code>DbContext</code> görmüyor, yalnızca Bll servislerini çağırıyor. <code>Program.cs</code> sadece <code>AddBll()</code>, <code>AddDal()</code> ve <code>AddSignalR()</code> çağırıyor. Görsel yükleme <code>IFileStorage</code> soyutlamasıyla (<code>LocalFileStorage</code>) yapılıyor.</p>"),
+
+        ("SignalR: sağ alttaki canlı destek",
+         "Ziyaretçinin bir danışmanla anında yazışabilmesi ve <strong>kendi mesajını düzenleyebilmesi</strong> istendi.",
+         "<ul><li><code>ChatHub</code> (<code>/hubs/chat</code>): Start, Send, <strong>Edit</strong>, Delete, Typing, yöneticiler için JoinStaff, OpenConversation, Close.</li><li>Ziyaretçi kimliği tahmin edilemez, HttpOnly bir çerezle (<code>chat_visitor</code>) belirlenir.</li><li><strong>Yetki sunucuda:</strong> <code>ChatService</code>, mesajı yalnızca gönderen kişinin düzenleyip silmesine izin verir. Ziyaretçi yalnızca kendi mesajını, danışman yalnızca kendi mesajını düzenler.</li><li>Silinen mesaj \"Bu mesaj silindi\" olarak kalır (soft delete), düzenlenen mesaj \"düzenlendi\" etiketi alır. Değişiklik iki tarafa da anında yansır.</li><li>Yönetim panelinde <a href=\"/admin/chat\">Canlı Destek</a> ekranı: sohbet listesi, okunmamış sayısı, yanıtlama, sonlandırma.</li></ul>"),
+
+        ("SignalR: canlı ilan güncellemesi",
+         "Bir ziyaretçi ilan sayfasındayken fiyat değişirse bunu sayfayı yenilemeden görmeli.",
+         "<p>Yönetici ilanı kaydedince <code>ListingService</code>, <code>IListingChangeNotifier</code>'a haber verir. <code>SignalRListingChangeNotifier</code> bunu <code>/hubs/listings</code> üzerinden o ilanı izleyenlere gönderir. Sayfadaki fiyat ve uyarı kutusu anında güncellenir.</p>"),
+
+        ("Visual Studio'da F5 → MSSQL veritabanı oluşur",
+         "Projeyi açan kişinin SQL betiği çalıştırmadan uygulamayı görebilmesi gerekiyordu.",
+         "<ol><li><code>NvhRealty.sln</code> dosyasını açın. Başlangıç projesi <strong>NvhRealty.Web</strong>.</li><li>F5'e basın.</li><li><code>InitializeDatabaseAsync</code>, LocalDB'de <code>NvhRealty</code> veritabanı yoksa oluşturur (<code>Database.MigrateAsync</code>), tabloları kurar ve demo veriyi ekler.</li><li>Yönetici girişi (Development): <code>admin@example.com</code> / <code>Admin12345</code>.</li></ol><p class=\"mb-0\">Bağlantı dizesi <code>appsettings.json</code> dosyasında: <code>Server=(localdb)\\MSSQLLocalDB;Database=NvhRealty;...</code>. Tam SQL Server için yalnızca bu satırı değiştirin.</p>"),
+
+        ("Testler",
+         "Mimari değişiklik, çalışan özellikleri bozmamalıydı.",
+         "<p><code>dotnet test</code> çalıştırın. Entegrasyon testleri <code>WebApplicationFactory</code> ile uygulamayı InMemory veritabanında ayağa kaldırır ve tüm genel sayfaları, filtreleri, formları ve yönetim panelini dener. Birim testleri ise <code>ChatService</code>'in düzenleme yetkisini doğrular: ziyaretçi başkasının mesajını düzenleyemez, danışman yalnızca kendi mesajını düzenler, silinen mesaj düzenlenemez.</p>"),
+
+        ("Sonraki adımlar",
+         "Proje yayına hazır bir temel, ama geliştirilebilir.",
+         "<ul><li>Arama uyarıları için e-posta gönderimi (ör. bir <code>IEmailSender</code> uygulaması).</li><li>Canlı destekte dosya/fotoğraf gönderme.</li><li>Birden çok sunucuda SignalR için Redis backplane.</li><li>Görseller için bulut depolama (yeni bir <code>IFileStorage</code> uygulaması; Bll değişmez).</li></ul>")
+    };
+}
+<section class="page-header"><div class="container">
+    <h1>Okubeni</h1>
+    <p class="mb-0">Bu proje adım adım nasıl yapıldı: neden başladım, ne yaptım, sonra ne yaptım.</p>
+</div></section>
+
+<div class="container py-4 okubeni">
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <button type="button" class="btn btn-sm btn-outline-primary" id="expand-all">Tümünü aç</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="collapse-all">Tümünü kapat</button>
+    </div>
+
+    <div class="accordion" id="okubeni-steps">
+        @for (var i = 0; i < steps.Length; i++)
+        {
+            var (title, why, what) = steps[i];
+            var id = $"step-{i + 1}";
+            <div class="accordion-item">
+                <h2 class="accordion-header" id="h-@id">
+                    <button class="accordion-button @(i == 0 ? "" : "collapsed")" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#@id" aria-expanded="@(i == 0 ? "true" : "false")" aria-controls="@id">
+                        <span class="step-no">@(i + 1)</span><span>@Html.Raw(title)</span>
+                    </button>
+                </h2>
+                <div id="@id" class="accordion-collapse collapse @(i == 0 ? "show" : "")" aria-labelledby="h-@id">
+                    <div class="accordion-body">
+                        <p><strong>Neden?</strong> @Html.Raw(why)</p>
+                        <div><strong>Ne yapıldı?</strong> @Html.Raw(what)</div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const items = () => document.querySelectorAll('#okubeni-steps .accordion-collapse');
+            document.getElementById('expand-all').addEventListener('click', () =>
+                items().forEach(el => bootstrap.Collapse.getOrCreateInstance(el, { toggle: false }).show()));
+            document.getElementById('collapse-all').addEventListener('click', () =>
+                items().forEach(el => bootstrap.Collapse.getOrCreateInstance(el, { toggle: false }).hide()));
+        })();
+    </script>
+}

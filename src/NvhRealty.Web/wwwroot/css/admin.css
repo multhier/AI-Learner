@@ -8,3 +8,8 @@ body { background: #f3f5f5; }
 .stat-label { color: #6c757d; }
 .btn-primary { background: #07988d; border-color: #07988d; }
 .btn-primary:hover { background: #057a71; border-color: #057a71; }
+
+/* Canlı destek ekranı */
+.staff-conversation .chat-messages { height: 420px; overflow-y: auto; padding: 12px; background: #f5f7f8; }
+.staff-conversation .chat-form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #e3e7ea; }
+#conversation-list .list-group-item.active { background: #07988d; border-color: #07988d; }

@@ -1,0 +1,29 @@
+@* Sağ alttaki canlı destek paneli. Gerçek zamanlı iletişim SignalR (/hubs/chat) ile yapılır, bkz. wwwroot/js/chat.js *@
+<div id="chat-widget" class="chat-widget" data-hub="/hubs/chat">
+    <button type="button" class="chat-toggle" aria-expanded="false" aria-controls="chat-panel" title="Canlı destek">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2zm3 6v2h2v-2H7zm4 0v2h2v-2h-2zm4 0v2h2v-2h-2z"/></svg>
+        <span class="visually-hidden">Canlı destek</span>
+        <span class="chat-badge d-none" aria-live="polite"></span>
+    </button>
+    <section id="chat-panel" class="chat-panel" hidden aria-label="Canlı destek">
+        <header class="chat-header">
+            <div>
+                <strong>Canlı Destek</strong>
+                <small class="chat-status d-block">Bağlanıyor…</small>
+            </div>
+            <button type="button" class="btn-close btn-close-white chat-close" aria-label="Kapat"></button>
+        </header>
+        <div class="chat-start">
+            <p class="small mb-2">Merhaba! Size nasıl yardımcı olabiliriz? Bir danışmanımız birazdan yanıt verecek.</p>
+            <label class="form-label small" for="chat-name">Adınız</label>
+            <input id="chat-name" class="form-control form-control-sm mb-2" maxlength="100" autocomplete="name" placeholder="Adınız (isteğe bağlı)" />
+            <button type="button" class="btn btn-primary btn-sm w-100 chat-start-btn">Sohbeti başlat</button>
+        </div>
+        <ol class="chat-messages list-unstyled" aria-live="polite" hidden></ol>
+        <div class="chat-typing small text-muted" hidden>Danışman yazıyor…</div>
+        <form class="chat-form" hidden>
+            <textarea class="form-control form-control-sm" rows="2" maxlength="1000" placeholder="Mesajınızı yazın…" aria-label="Mesaj"></textarea>
+            <button type="submit" class="btn btn-primary btn-sm">Gönder</button>
+        </form>
+    </section>
+</div>

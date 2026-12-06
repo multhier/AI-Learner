@@ -111,3 +111,14 @@ a:hover { color: var(--brand-dark); }
     .gallery img { height: 260px; }
     .feature-list { columns: 1; }
 }
+
+
+/* ---------- Okubeni ---------- */
+.okubeni .accordion-button:not(.collapsed) { background: #e6f5f4; color: #055f58; }
+.okubeni .accordion-button:focus { box-shadow: 0 0 0 .2rem rgba(7, 152, 141, .25); }
+.okubeni .step-no {
+    display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+    background: #07988d; color: #fff; font-weight: 700; font-size: .85rem; margin-right: 10px; flex-shrink: 0;
+}
+.okubeni pre { background: #1f2a30; color: #e6edf3; padding: 12px; border-radius: 8px; font-size: .82rem; }
+.okubeni .layer-table td:first-child { font-weight: 600; white-space: nowrap; }

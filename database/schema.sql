@@ -13,7 +13,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [Agents] (
@@ -37,7 +37,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [Areas] (
@@ -51,7 +51,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [AspNetRoles] (
@@ -66,7 +66,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [AspNetUsers] (
@@ -95,7 +95,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [CareerApplications] (
@@ -108,6 +108,7 @@ BEGIN
         [Message] nvarchar(4000) NULL,
         [IsRead] bit NOT NULL,
         [CreatedAt] datetime2 NOT NULL,
+        [UpdatedAt] datetime2 NULL,
         CONSTRAINT [PK_CareerApplications] PRIMARY KEY ([Id])
     );
 END;
@@ -115,7 +116,27 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [ChatConversations] (
+        [Id] int NOT NULL IDENTITY,
+        [VisitorKey] nvarchar(64) NOT NULL,
+        [VisitorName] nvarchar(100) NOT NULL,
+        [UserId] nvarchar(450) NULL,
+        [IsClosed] bit NOT NULL,
+        [LastMessageAt] datetime2 NOT NULL,
+        [UnreadByStaff] int NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [UpdatedAt] datetime2 NULL,
+        CONSTRAINT [PK_ChatConversations] PRIMARY KEY ([Id])
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [ContentPages] (
@@ -124,7 +145,8 @@ BEGIN
         [Title] nvarchar(200) NOT NULL,
         [Body] nvarchar(max) NOT NULL,
         [VideoUrl] nvarchar(400) NULL,
-        [UpdatedAt] datetime2 NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [UpdatedAt] datetime2 NULL,
         CONSTRAINT [PK_ContentPages] PRIMARY KEY ([Id])
     );
 END;
@@ -132,7 +154,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [Posts] (
@@ -146,6 +168,8 @@ BEGIN
         [Body] nvarchar(max) NOT NULL,
         [ImageUrl] nvarchar(400) NULL,
         [IsPublished] bit NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [UpdatedAt] datetime2 NULL,
         CONSTRAINT [PK_Posts] PRIMARY KEY ([Id])
     );
 END;
@@ -153,15 +177,16 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [SearchAlerts] (
         [Id] int NOT NULL IDENTITY,
         [Email] nvarchar(200) NOT NULL,
         [QueryString] nvarchar(2000) NOT NULL,
-        [UserId] nvarchar(max) NULL,
+        [UserId] nvarchar(450) NULL,
         [CreatedAt] datetime2 NOT NULL,
+        [UpdatedAt] datetime2 NULL,
         CONSTRAINT [PK_SearchAlerts] PRIMARY KEY ([Id])
     );
 END;
@@ -169,20 +194,21 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [SiteSettings] (
+        [Id] int NOT NULL IDENTITY,
         [Key] nvarchar(100) NOT NULL,
         [Value] nvarchar(2000) NULL,
-        CONSTRAINT [PK_SiteSettings] PRIMARY KEY ([Key])
+        CONSTRAINT [PK_SiteSettings] PRIMARY KEY ([Id])
     );
 END;
 GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [Testimonials] (
@@ -202,7 +228,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [Neighborhoods] (
@@ -217,7 +243,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [AspNetRoleClaims] (
@@ -233,7 +259,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [AspNetUserClaims] (
@@ -249,7 +275,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [AspNetUserLogins] (
@@ -265,7 +291,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [AspNetUserRoles] (
@@ -280,7 +306,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [AspNetUserTokens] (
@@ -296,7 +322,29 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
+)
+BEGIN
+    CREATE TABLE [ChatMessages] (
+        [Id] int NOT NULL IDENTITY,
+        [ConversationId] int NOT NULL,
+        [SenderType] int NOT NULL,
+        [SenderName] nvarchar(100) NOT NULL,
+        [SenderUserId] nvarchar(450) NULL,
+        [Body] nvarchar(1000) NOT NULL,
+        [IsDeleted] bit NOT NULL,
+        [EditedAt] datetime2 NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [UpdatedAt] datetime2 NULL,
+        CONSTRAINT [PK_ChatMessages] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_ChatMessages_ChatConversations_ConversationId] FOREIGN KEY ([ConversationId]) REFERENCES [ChatConversations] ([Id]) ON DELETE CASCADE
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [Listings] (
@@ -337,6 +385,8 @@ BEGIN
         [ListedOn] datetime2 NOT NULL,
         [Latitude] decimal(9,6) NULL,
         [Longitude] decimal(9,6) NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [UpdatedAt] datetime2 NULL,
         CONSTRAINT [PK_Listings] PRIMARY KEY ([Id]),
         CONSTRAINT [FK_Listings_Agents_AgentId] FOREIGN KEY ([AgentId]) REFERENCES [Agents] ([Id]) ON DELETE SET NULL,
         CONSTRAINT [FK_Listings_Neighborhoods_NeighborhoodId] FOREIGN KEY ([NeighborhoodId]) REFERENCES [Neighborhoods] ([Id]) ON DELETE NO ACTION
@@ -346,7 +396,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [ContactMessages] (
@@ -356,28 +406,31 @@ BEGIN
         [Email] nvarchar(200) NOT NULL,
         [Phone] nvarchar(40) NULL,
         [Message] nvarchar(4000) NULL,
+        [PropertyAddress] nvarchar(300) NULL,
         [AgentId] int NULL,
         [ListingId] int NULL,
-        [PropertyAddress] nvarchar(300) NULL,
         [IsRead] bit NOT NULL,
         [CreatedAt] datetime2 NOT NULL,
+        [UpdatedAt] datetime2 NULL,
         CONSTRAINT [PK_ContactMessages] PRIMARY KEY ([Id]),
         CONSTRAINT [FK_ContactMessages_Agents_AgentId] FOREIGN KEY ([AgentId]) REFERENCES [Agents] ([Id]) ON DELETE SET NULL,
-        CONSTRAINT [FK_ContactMessages_Listings_ListingId] FOREIGN KEY ([ListingId]) REFERENCES [Listings] ([Id]) ON DELETE SET NULL
+        CONSTRAINT [FK_ContactMessages_Listings_ListingId] FOREIGN KEY ([ListingId]) REFERENCES [Listings] ([Id])
     );
 END;
 GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [FavoriteListings] (
+        [Id] int NOT NULL IDENTITY,
         [UserId] nvarchar(450) NOT NULL,
         [ListingId] int NOT NULL,
         [CreatedAt] datetime2 NOT NULL,
-        CONSTRAINT [PK_FavoriteListings] PRIMARY KEY ([UserId], [ListingId]),
+        [UpdatedAt] datetime2 NULL,
+        CONSTRAINT [PK_FavoriteListings] PRIMARY KEY ([Id]),
         CONSTRAINT [FK_FavoriteListings_AspNetUsers_UserId] FOREIGN KEY ([UserId]) REFERENCES [AspNetUsers] ([Id]) ON DELETE CASCADE,
         CONSTRAINT [FK_FavoriteListings_Listings_ListingId] FOREIGN KEY ([ListingId]) REFERENCES [Listings] ([Id]) ON DELETE CASCADE
     );
@@ -386,7 +439,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE TABLE [ListingPhotos] (
@@ -402,7 +455,16 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Agents_IsActive_SortOrder] ON [Agents] ([IsActive], [SortOrder]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE UNIQUE INDEX [IX_Areas_Name] ON [Areas] ([Name]);
@@ -411,7 +473,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_AspNetRoleClaims_RoleId] ON [AspNetRoleClaims] ([RoleId]);
@@ -420,7 +482,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     EXEC(N'CREATE UNIQUE INDEX [RoleNameIndex] ON [AspNetRoles] ([NormalizedName]) WHERE [NormalizedName] IS NOT NULL');
@@ -429,7 +491,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_AspNetUserClaims_UserId] ON [AspNetUserClaims] ([UserId]);
@@ -438,7 +500,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_AspNetUserLogins_UserId] ON [AspNetUserLogins] ([UserId]);
@@ -447,7 +509,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_AspNetUserRoles_RoleId] ON [AspNetUserRoles] ([RoleId]);
@@ -456,7 +518,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE INDEX [EmailIndex] ON [AspNetUsers] ([NormalizedEmail]);
@@ -465,7 +527,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     EXEC(N'CREATE UNIQUE INDEX [UserNameIndex] ON [AspNetUsers] ([NormalizedUserName]) WHERE [NormalizedUserName] IS NOT NULL');
@@ -474,7 +536,43 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_CareerApplications_IsRead_CreatedAt] ON [CareerApplications] ([IsRead], [CreatedAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_ChatConversations_LastMessageAt] ON [ChatConversations] ([LastMessageAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_ChatConversations_VisitorKey_IsClosed] ON [ChatConversations] ([VisitorKey], [IsClosed]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_ChatMessages_ConversationId_CreatedAt] ON [ChatMessages] ([ConversationId], [CreatedAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_ContactMessages_AgentId] ON [ContactMessages] ([AgentId]);
@@ -483,7 +581,16 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_ContactMessages_IsRead_CreatedAt] ON [ContactMessages] ([IsRead], [CreatedAt]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_ContactMessages_ListingId] ON [ContactMessages] ([ListingId]);
@@ -492,7 +599,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE UNIQUE INDEX [IX_ContentPages_Slug] ON [ContentPages] ([Slug]);
@@ -501,7 +608,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_FavoriteListings_ListingId] ON [FavoriteListings] ([ListingId]);
@@ -510,16 +617,25 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
-    CREATE INDEX [IX_ListingPhotos_ListingId] ON [ListingPhotos] ([ListingId]);
+    CREATE UNIQUE INDEX [IX_FavoriteListings_UserId_ListingId] ON [FavoriteListings] ([UserId], [ListingId]);
 END;
 GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_ListingPhotos_ListingId_SortOrder] ON [ListingPhotos] ([ListingId], [SortOrder]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_Listings_AgentId] ON [Listings] ([AgentId]);
@@ -528,7 +644,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_Listings_ListedOn] ON [Listings] ([ListedOn]);
@@ -537,7 +653,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_Listings_ListingType_Status_Price] ON [Listings] ([ListingType], [Status], [Price]);
@@ -546,7 +662,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_Listings_NeighborhoodId] ON [Listings] ([NeighborhoodId]);
@@ -555,7 +671,7 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE UNIQUE INDEX [IX_Neighborhoods_AreaId_Name] ON [Neighborhoods] ([AreaId], [Name]);
@@ -564,7 +680,16 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_Posts_Category_IsPublished_PublishedOn] ON [Posts] ([Category], [IsPublished], [PublishedOn]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE UNIQUE INDEX [IX_Posts_Slug] ON [Posts] ([Slug]);
@@ -573,7 +698,25 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
+)
+BEGIN
+    CREATE INDEX [IX_SearchAlerts_Email] ON [SearchAlerts] ([Email]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_SiteSettings_Key] ON [SiteSettings] ([Key]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     CREATE INDEX [IX_Testimonials_AgentId] ON [Testimonials] ([AgentId]);
@@ -582,11 +725,11 @@ GO
 
 IF NOT EXISTS (
     SELECT * FROM [__EFMigrationsHistory]
-    WHERE [MigrationId] = N'20261126114824_InitialCreate'
+    WHERE [MigrationId] = N'20261206203426_InitialCreate'
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261126114824_InitialCreate', N'8.0.11');
+    VALUES (N'20261206203426_InitialCreate', N'8.0.11');
 END;
 GO
 

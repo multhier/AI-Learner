@@ -9,6 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] | Yönetim Paneli</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/chat.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
 </head>
 <body>
@@ -24,6 +25,7 @@
                 <li class="nav-item"><a class="nav-link @Active("Testimonials")" href="/admin/testimonials">Yorumlar</a></li>
                 <li class="nav-item"><a class="nav-link @Active("Pages")" href="/admin/pages">Sayfalar</a></li>
                 <li class="nav-item"><a class="nav-link @Active("Messages")" href="/admin/messages">Gelen Kutusu</a></li>
+                <li class="nav-item"><a class="nav-link @Active("Chat")" href="/admin/chat">Canlı Destek</a></li>
                 <li class="nav-item"><a class="nav-link @Active("Settings")" href="/admin/settings">Ayarlar</a></li>
             </ul>
             <a class="btn btn-sm btn-outline-light" href="/" target="_blank">Siteyi görüntüle</a>

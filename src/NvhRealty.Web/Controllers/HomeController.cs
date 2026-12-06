@@ -1,38 +1,34 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using NvhRealty.Web.Data;
+using NvhRealty.Bll.Services.Interfaces;
+using NvhRealty.Model.Enums;
 using NvhRealty.Web.Models;
-using NvhRealty.Web.Models.Entities;
 using NvhRealty.Web.Models.ViewModels;
 
 namespace NvhRealty.Web.Controllers;
 
 public class HomeController : Controller
 {
-    private readonly AppDbContext _db;
-    public HomeController(AppDbContext db) => _db = db;
+    private readonly IListingService _listings;
+    private readonly IAgentService _agents;
+
+    public HomeController(IListingService listings, IAgentService agents)
+    {
+        _listings = listings;
+        _agents = agents;
+    }
 
     [HttpGet("/")]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(CancellationToken ct) => View(new HomeViewModel
     {
-        var featured = await _db.Agents.AsNoTracking()
-            .Where(a => a.IsActive)
-            .OrderByDescending(a => a.IsFeatured).ThenBy(a => a.SortOrder)
-            .FirstOrDefaultAsync();
+        FeaturedAgent = await _agents.GetFeaturedAsync(ct),
+        LatestSales = await _listings.GetLatestAsync(ListingType.Sale, 3, ct),
+        LatestRentals = await _listings.GetLatestAsync(ListingType.Rental, 3, ct)
+    });
 
-        IQueryable<Listing> Latest(ListingType t) => _db.Listings.AsNoTracking()
-            .Include(l => l.Neighborhood).Include(l => l.Photos)
-            .Where(l => l.ListingType == t && l.Status == ListingStatus.Active && l.Source == ListingSource.Company)
-            .OrderByDescending(l => l.ListedOn).Take(3);
-
-        return View(new HomeViewModel
-        {
-            FeaturedAgent = featured,
-            LatestSales = await Latest(ListingType.Sale).ToListAsync(),
-            LatestRentals = await Latest(ListingType.Rental).ToListAsync()
-        });
-    }
+    /// <summary>Okubeni: projenin adım adım nasıl yapıldığını anlatan sayfa.</summary>
+    [HttpGet("/okubeni")]
+    public IActionResult Okubeni() => View();
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error() =>

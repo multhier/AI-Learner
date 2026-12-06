@@ -1,8 +1,11 @@
 @using NvhRealty.Web
 @using NvhRealty.Web.Models
-@using NvhRealty.Web.Models.Entities
 @using NvhRealty.Web.Models.ViewModels
 @using NvhRealty.Web.Helpers
+@using NvhRealty.Model.Entities
+@using NvhRealty.Model.Enums
+@using NvhRealty.Bll.Models
+@using NvhRealty.Dal.Identity
 @using Microsoft.AspNetCore.Identity
-@inject NvhRealty.Web.Services.SiteSettingsService SiteSettings
+@inject NvhRealty.Bll.Services.Interfaces.ISiteSettingsService SiteSettings
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
