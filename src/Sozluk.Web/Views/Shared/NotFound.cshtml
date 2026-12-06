@@ -1,0 +1,4 @@
+@model string?
+@{ ViewData["Title"] = "bulunamadı"; Context.Response.StatusCode = 404; }
+<h1 class="page-title">@(Model ?? "bulunamadı")</h1>
+<p class="muted"><a href="/">ana sayfaya dön</a></p>

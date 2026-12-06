@@ -1,65 +1,46 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Sozluk.Web.Data;
-using Sozluk.Web.Models;
-using Sozluk.Web.Services;
+using Sozluk.Bll.Abstractions.Services;
 
 namespace Sozluk.Web.Controllers;
 
 [Authorize]
-public class MessageController(SozlukDbContext db) : Controller
+public class MessageController(IMessageService messages) : SozlukControllerBase
 {
     [HttpGet("/mesaj")]
-    public async Task<IActionResult> Index()
-    {
-        var uid = User.Id()!.Value;
-        var msgs = await db.Messages
-            .Where(m => m.SenderId == uid || m.ReceiverId == uid)
-            .OrderByDescending(m => m.CreatedAt)
-            .Select(m => new
-            {
-                OtherName = m.SenderId == uid ? m.Receiver!.UserName : m.Sender!.UserName,
-                m.Body, m.CreatedAt,
-                Unread = m.ReceiverId == uid && !m.IsRead
-            })
-            .Take(500).ToListAsync();
-
-        var convs = msgs.GroupBy(m => m.OtherName)
-            .Select(g => new ConversationItem(g.Key, g.First().Body, g.First().CreatedAt, g.Count(x => x.Unread)))
-            .ToList();
-        return View(convs);
-    }
+    public async Task<IActionResult> Index(CancellationToken ct) => View(await messages.GetConversationsAsync(CurrentAuthorId, ct));
 
     [HttpGet("/mesaj/{nick}")]
-    public async Task<IActionResult> Thread(string nick)
+    public async Task<IActionResult> Thread(string nick, CancellationToken ct)
     {
-        var uid = User.Id()!.Value;
-        var other = await db.Users.FirstOrDefaultAsync(u => u.UserName == nick);
-        if (other == null) return NotFound();
-
-        var msgs = await db.Messages
-            .Where(m => (m.SenderId == uid && m.ReceiverId == other.Id) || (m.SenderId == other.Id && m.ReceiverId == uid))
-            .OrderBy(m => m.CreatedAt).ToListAsync();
-
-        foreach (var m in msgs.Where(m => m.ReceiverId == uid && !m.IsRead)) m.IsRead = true;
-        await db.SaveChangesAsync();
-
-        return View(new MessageThreadViewModel { Other = other, Messages = msgs });
+        var result = await messages.GetThreadAsync(CurrentAuthorId, nick, ct);
+        return result.Succeeded ? View(result.Value) : Failure(result);
     }
 
     [HttpPost("/mesaj/{nick}")]
-    public async Task<IActionResult> Send(string nick, string body)
+    public async Task<IActionResult> Send(string nick, string body, CancellationToken ct)
     {
-        var uid = User.Id()!.Value;
-        var other = await db.Users.FirstOrDefaultAsync(u => u.UserName == nick);
-        if (other == null) return NotFound();
-        body = (body ?? "").Trim();
-        if (body.Length == 0 || other.Id == uid) return Redirect($"/mesaj/{Uri.EscapeDataString(nick)}");
-        if (body.Length > 5000) body = body[..5000];
-
-        db.Messages.Add(new Message { SenderId = uid, ReceiverId = other.Id, Body = body });
-        await db.SaveChangesAsync();
+        var result = await messages.SendAsync(CurrentAuthorId, nick, body, ct);
+        if (!result.Succeeded) TempData["Error"] = result.Message;
         return Redirect($"/mesaj/{Uri.EscapeDataString(nick)}");
     }
+
+    [HttpPost("/mesaj/duzenle/{id:int}")]
+    public async Task<IActionResult> Edit(int id, string body, CancellationToken ct)
+    {
+        var result = await messages.EditAsync(CurrentAuthorId, id, body, ct);
+        return result.Succeeded ? Json(result.Value) : Failure(result);
+    }
+
+    /// <summary>Sohbet panelindeki özel konuşma sekmesi için JSON.</summary>
+    [HttpGet("/api/mesaj/{nick}")]
+    public async Task<IActionResult> ThreadJson(string nick, CancellationToken ct)
+    {
+        var result = await messages.GetThreadAsync(CurrentAuthorId, nick, ct);
+        return result.Succeeded ? Json(result.Value) : Failure(result);
+    }
+
+    [HttpGet("/api/mesaj")]
+    public async Task<IActionResult> ConversationsJson(CancellationToken ct) =>
+        Json(await messages.GetConversationsAsync(CurrentAuthorId, ct));
 }

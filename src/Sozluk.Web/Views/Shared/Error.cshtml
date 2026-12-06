@@ -1,3 +1,4 @@
-﻿@{ ViewData["Title"] = "hata"; }
+@model ErrorViewModel
+@{ ViewData["Title"] = "hata"; }
 <h1 class="page-title">bir şeyler ters gitti</h1>
-<p class="muted">sayfa yüklenemedi. <a href="/">ana sayfaya dön</a>.</p>
+<p class="muted">@(Model?.Message ?? "sayfa yüklenemedi.") <a href="/">ana sayfaya dön</a>.</p>

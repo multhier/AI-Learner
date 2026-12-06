@@ -1,0 +1,367 @@
+@{
+    ViewData["Title"] = "okubeni";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+}
+
+<div class="okubeni">
+    <h1 class="page-title">okubeni <small class="text-muted fs-6">bu proje nasıl ve neden böyle yapıldı</small></h1>
+
+    <div class="alert alert-info small">
+        Başlıklara tıklayarak adımları aç/kapat. Adımlar oluş sırasına göre: önce <strong>neden başladım</strong>,
+        sonra <strong>ne yaptım</strong>, en sonda <strong>nasıl doğruladım</strong>.
+        <div class="mt-2">
+            <button type="button" class="btn btn-sm btn-outline-primary" id="expandAll">hepsini aç</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="collapseAll">hepsini kapat</button>
+        </div>
+    </div>
+
+    <div class="accordion" id="steps">
+
+        <!-- 1 -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="h1">
+                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#c1" aria-expanded="true" aria-controls="c1">
+                    <span class="badge bg-primary me-2">1</span> Neden başladım: istek
+                </button>
+            </h2>
+            <div id="c1" class="accordion-collapse collapse show" aria-labelledby="h1">
+                <div class="accordion-body">
+                    <p>İlk istek şuydu: <em>incisozluk.co</em> sitesini <strong>REA</strong> (github.com/morluto/rea) tersine mühendislik aracıyla
+                        inceleyip, aynı işi yapan bir uygulamayı <strong>ASP.NET Core MVC</strong> ve <strong>MS SQL Server</strong> ile yazmak.</p>
+                    <p class="mb-0">Bir "sözlük" sitesinin özü basit ama zengin: <em>başlıklar</em>, başlıkların altına yazılan <em>entry</em>'ler,
+                        sol tarafta <em>gündem</em>, <code>(bkz: …)</code> ile başlıklar arası bağlantı, oylama, favori, çaylak/yazar rolleri,
+                        moderasyon ve özel mesajlar.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2 -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="h2">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c2" aria-expanded="false" aria-controls="c2">
+                    <span class="badge bg-primary me-2">2</span> REA kurulumu ve Cloudflare engeli
+                </button>
+            </h2>
+            <div id="c2" class="accordion-collapse collapse" aria-labelledby="h2">
+                <div class="accordion-body">
+                    <ol>
+                        <li><code>npx rea-agents setup</code> çalıştırıldı; REA, Claude Code'a MCP sunucusu ve "reverse-engineer-anything" becerisi olarak kuruldu.</li>
+                        <li>Ortamın ağ izinlerine <code>incisozluk.co</code> eklendi.</li>
+                        <li>Siteye hem <code>curl</code> hem gerçek bir Chromium tarayıcısıyla gidildi. İkisinde de Cloudflare
+                            <strong>"Just a moment…"</strong> bot doğrulama sayfası döndü (HTTP 403, <code>cf-mitigated: challenge</code>).</li>
+                    </ol>
+                    <div class="alert alert-warning mb-0">
+                        <strong>Neden durdum:</strong> Bot korumasını aşmaya çalışmak, sitenin sahibinin açıkça koyduğu bir engeli delmek olurdu.
+                        Bunu yapmadım. Bu yüzden siteden kaynak kod, HTML ya da ağ trafiği <u>alınamadı</u>.
+                        Uygulama, sözlük türünün herkesçe bilinen davranışlarından <strong>sıfırdan</strong> yazıldı; sitenin adı, logosu ve içeriği kullanılmadı.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3 -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="h3">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c3" aria-expanded="false" aria-controls="c3">
+                    <span class="badge bg-primary me-2">3</span> İlk sürüm: tek projelik MVC uygulaması
+                </button>
+            </h2>
+            <div id="c3" class="accordion-collapse collapse" aria-labelledby="h3">
+                <div class="accordion-body">
+                    <p>İlk teslimde her şey tek bir <code>Sozluk.Web</code> projesindeydi: controller'lar DbContext'i doğrudan kullanıyor,
+                        tüm entity'ler tek bir <code>Entities.cs</code> dosyasında duruyordu. Çalışıyordu ve 17 uçtan uca testten geçti.</p>
+                    <p class="mb-0">Ama büyümeye uygun değildi: iş kuralları controller'lara dağılmıştı, veritabanı değişirse her yer etkilenirdi,
+                        tek dosyada sekiz sınıf <em>Tek Sorumluluk</em> ilkesine aykırıydı. İkinci istek tam olarak bunu düzeltmeyi istedi.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4 -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="h4">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c4" aria-expanded="false" aria-controls="c4">
+                    <span class="badge bg-success me-2">4</span> Yeni istek: soğan (onion) mimarisi
+                </button>
+            </h2>
+            <div id="c4" class="accordion-collapse collapse" aria-labelledby="h4">
+                <div class="accordion-body">
+                    <p>Proje beş katmana ayrıldı. Kural: <strong>bağımlılıklar yalnızca içe doğru</strong> gider; içteki katman dıştakini bilmez.</p>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered align-middle">
+                            <thead class="table-light"><tr><th>Proje</th><th>Halka</th><th>Bağımlı olduğu</th><th>İçinde ne var</th></tr></thead>
+                            <tbody>
+                                <tr><td><code>Sozluk.Core</code></td><td>Ortak soyutlamalar</td><td><em>hiçbir proje</em></td><td><code>IEntity</code>, <code>BaseEntity</code>, <code>IRepository&lt;T&gt;</code>, <code>IUnitOfWork</code>, <code>ITransaction</code>, <code>Result</code>, <code>PagedResult</code>, <code>IClock</code></td></tr>
+                                <tr><td><code>Sozluk.Model</code></td><td>Domain (entity'ler)</td><td>Core</td><td>Her entity <strong>ayrı dosyada</strong>: Author, Topic, Entry, Vote, Favorite, Message, ChatMessage, Report + <code>AuthorRole</code> enum'u</td></tr>
+                                <tr><td><code>Sozluk.Bll</code></td><td>Application</td><td>Core, Model</td><td>Servis arayüzleri ve gerçekleştirimleri, repository arayüzleri, DTO'lar, <code>ISozlukUnitOfWork</code>, <code>IRealtimeNotifier</code></td></tr>
+                                <tr><td><code>Sozluk.Dal</code></td><td>Infrastructure</td><td>Core, Model, Bll</td><td>EF Core <code>DbContext</code>, entity konfigürasyonları, repository'ler, <code>SozlukUnitOfWork</code>, ASP.NET Core Identity, migration'lar, açılış verisi</td></tr>
+                                <tr><td><code>Sozluk.Web</code></td><td>Presentation (MVC)</td><td>Bll; Dal yalnızca kayıt ve Identity için</td><td>Controller'lar, Razor görünümleri, SignalR hub'ları, <code>SignalRRealtimeNotifier</code>, entry biçimlendirici</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="mb-1"><strong>Doğrulama:</strong> <code>dotnet list reference</code> çıktısı tabloyla birebir aynı. Ayrıca:</p>
+                    <ul class="mb-0">
+                        <li>Bll ve Model'de tek bir <code>EntityFrameworkCore</code> ya da <code>Identity</code> kullanımı yok.</li>
+                        <li>Web'de <code>Sozluk.Dal</code> yalnızca iki yerde geçiyor: <code>Program.cs</code> (<code>AddDal(...)</code> kaydı) ve
+                            Identity claim tipinin okunduğu <code>ClaimsPrincipalExtensions.cs</code>.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5 -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="h5">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c5" aria-expanded="false" aria-controls="c5">
+                    <span class="badge bg-success me-2">5</span> Core ve Model: entity'ler neden tek tek dosyada?
+                </button>
+            </h2>
+            <div id="c5" class="accordion-collapse collapse" aria-labelledby="h5">
+                <div class="accordion-body">
+                    <p>İlk sürümdeki <code>Entities.cs</code> silindi. Model katmanında her entity kendi dosyasında:</p>
+<pre class="bg-light p-2 rounded small mb-3">Sozluk.Model/
+  Enums/AuthorRole.cs
+  Entities/Author.cs      Entities/Topic.cs     Entities/Entry.cs
+  Entities/Vote.cs        Entities/Favorite.cs  Entities/Message.cs
+  Entities/ChatMessage.cs Entities/Report.cs</pre>
+                    <ul>
+                        <li><strong>Neden:</strong> Bir dosyanın değişmesi için tek bir sebep olmalı (SRP). <code>Vote</code> değişince <code>Message</code>'ın dosyası değişmemeli; git geçmişi ve kod incelemesi de böyle okunur.</li>
+                        <li>Tüm entity'ler Core'daki <code>BaseEntity</code>'den türer (Id + CreatedAt). Düzenlenebilenler <code>IEditable</code> (UpdatedAt),
+                            silinmeden işaretlenenler <code>ISoftDeletable</code> (IsDeleted) arayüzünü uygular.</li>
+                        <li>Entity'ler kendi küçük kurallarını taşır: <code>Entry.Edit()</code>, <code>Entry.ApplyVote()</code>, <code>Topic.EntryAdded()</code>, <code>Author.IsModerator</code>.</li>
+                        <li><strong>Author ≠ AppUser:</strong> Giriş bilgileri (şifre özeti, e-posta, kilitlenme) Identity'nin işi ve Dal'da <code>AppUser</code> sınıfında duruyor.
+                            Domain'deki <code>Author</code> yalnızca sözlükle ilgili alanları (nick, rol, hakkımda, uzaklaştırma) taşır. İkisi 1-1 bağlı.
+                            Böylece Model katmanı Identity paketine hiç bağımlı değil.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6 -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="h6">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c6" aria-expanded="false" aria-controls="c6">
+                    <span class="badge bg-success me-2">6</span> Bll: iş kuralları ve "port"lar
+                </button>
+            </h2>
+            <div id="c6" class="accordion-collapse collapse" aria-labelledby="h6">
+                <div class="accordion-body">
+                    <p>Tüm iş kuralları burada: "kilitli başlığa yalnızca moderatör yazar", "kendi entry'ne oy veremezsin", "entry'yi sahibi ya da moderatör düzenler",
+                        "moderatör, moderatör atayamaz" vb.</p>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="card h-100"><div class="card-body">
+                                <h6 class="card-title">Servisler (her biri tek iş)</h6>
+                                <p class="card-text small mb-0">TopicService, EntryService, GundemService, SearchService, FeedService, VoteService, FavoriteService,
+                                    ReportService, AuthorService, ModerationService, MessageService, ChatService</p>
+                            </div></div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card h-100"><div class="card-body">
+                                <h6 class="card-title">Port'lar (Bll tanımlar, dış katman uygular)</h6>
+                                <ul class="small mb-0">
+                                    <li>Repository arayüzleri + <code>ISozlukUnitOfWork</code> → Dal</li>
+                                    <li><code>IAuthService</code>, <code>ISessionInvalidator</code> → Dal (Identity)</li>
+                                    <li><code>IDatabaseInitializer</code> → Dal</li>
+                                    <li><code>IRealtimeNotifier</code> → Web (SignalR)</li>
+                                </ul>
+                            </div></div>
+                        </div>
+                    </div>
+                    <p class="mt-3 mb-0">Servisler istisna fırlatmak yerine <code>Result</code> / <code>Result&lt;T&gt;</code> döner (NotFound, Forbidden, Validation…);
+                        controller bu sonucu HTTP koduna çevirir. Repository'ler <code>IQueryable</code> değil, <em>materyalize edilmiş</em> sonuç döner;
+                        böylece Bll'nin EF Core'un <code>ToListAsync</code>'ine ihtiyacı olmaz.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7 -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="h7">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c7" aria-expanded="false" aria-controls="c7">
+                    <span class="badge bg-success me-2">7</span> Dal ve Unit of Work
+                </button>
+            </h2>
+            <div id="c7" class="accordion-collapse collapse" aria-labelledby="h7">
+                <div class="accordion-body">
+                    <p><code>SozlukUnitOfWork</code> tüm repository'leri aynı <code>DbContext</code> üzerinde, ilk erişildiklerinde (lazy) oluşturur.
+                        Repository'ler <strong>asla</strong> <code>SaveChanges</code> çağırmaz; kaydetme Unit of Work'ün işidir. Böylece bir oy işlemi
+                        (Vote eklenir + Entry sayaçları değişir) tek bir <code>SaveChangesAsync</code> ile, tek transaction'da kaydolur.</p>
+                    <p>Birden fazla kayıt adımı gerektiğinde açık transaction kullanılır. Örnek: kayıt olurken önce <code>Author</code>, sonra Identity'nin <code>AppUser</code>'ı oluşur; ikincisi başarısız olursa ilki de geri alınır:</p>
+<pre class="bg-light p-2 rounded small">await using var tx = await uow.BeginTransactionAsync(ct);
+
+var author = new Author { Nick = nick, Role = AuthorRole.Caylak };
+await uow.Authors.AddAsync(author, ct);
+await uow.SaveChangesAsync(ct);
+
+var created = await users.CreateAsync(new AppUser { UserName = nick, Email = email, AuthorId = author.Id }, password);
+if (!created.Succeeded) { await tx.RollbackAsync(ct); return Result.Invalid(...); }
+
+await tx.CommitAsync(ct);</pre>
+                    <p class="mb-0">Tablo ayarları <code>DbContext</code>'e yığılmadı; her entity'nin kendi <code>IEntityTypeConfiguration</code> sınıfı var
+                        (<code>Configurations/EntryConfiguration.cs</code> vb.) ve <code>ApplyConfigurationsFromAssembly</code> ile toplanıyor.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 8 -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="h8">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c8" aria-expanded="false" aria-controls="c8">
+                    <span class="badge bg-success me-2">8</span> SOLID ilkeleri kodda nerede?
+                </button>
+            </h2>
+            <div id="c8" class="accordion-collapse collapse" aria-labelledby="h8">
+                <div class="accordion-body">
+                    <ul class="list-group">
+                        <li class="list-group-item"><strong>S</strong>ingle Responsibility — her entity, servis, repository ve konfigürasyon ayrı dosya/sınıf. Örn. arama kuralları <code>SearchService</code>'te, başlık açma <code>TopicService</code>'te.</li>
+                        <li class="list-group-item"><strong>O</strong>pen/Closed — yeni bir tablo eklemek için <code>DbContext</code>'i değiştirmezsin, yeni bir <code>IEntityTypeConfiguration</code> sınıfı eklersin. Canlı bildirimi SignalR yerine başka bir teknolojiyle yapmak için Bll'ye dokunmadan yeni bir <code>IRealtimeNotifier</code> yazarsın.</li>
+                        <li class="list-group-item"><strong>L</strong>iskov — <code>EntryRepository</code>, <code>IRepository&lt;Entry&gt;</code> bekleyen her yerde onun yerine kullanılabilir; genel davranışı <code>EfRepository&lt;T&gt;</code>'den alır, bozmaz.</li>
+                        <li class="list-group-item"><strong>I</strong>nterface Segregation — tek dev "ISozlukService" yok. <code>IVoteService</code>, <code>IFavoriteService</code>, <code>IReportService</code> ayrı; oturum düşürme için bile ayrı küçük bir <code>ISessionInvalidator</code> var.</li>
+                        <li class="list-group-item"><strong>D</strong>ependency Inversion — Bll somut sınıflara değil arayüzlere bağlı. <code>EntryService</code>, SignalR'ı bilmez; yalnızca <code>IRealtimeNotifier</code>'ı bilir. Hangi sınıfın verileceğine Web'deki <code>Program.cs</code> (composition root) karar verir.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- 9 -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="h9">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c9" aria-expanded="false" aria-controls="c9">
+                    <span class="badge bg-warning text-dark me-2">9</span> SignalR: canlı düzenleme
+                </button>
+            </h2>
+            <div id="c9" class="accordion-collapse collapse" aria-labelledby="h9">
+                <div class="accordion-body">
+                    <p>Bir başlık sayfası açıldığında tarayıcı <code>/hubs/sozluk</code>'a bağlanıp o başlığın grubuna (<code>topic-{id}</code>) katılır.
+                        Başlığın yanındaki yeşil nokta bağlantının açık olduğunu gösterir.</p>
+                    <p><strong>Kullanıcı entry'sini düzenleyebilir:</strong> "düzenle"ye basınca entry yerinde bir metin kutusuna dönüşür
+                        (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> kaydeder, <kbd>Esc</kbd> vazgeçer). Akış:</p>
+                    <ol class="small">
+                        <li>Tarayıcı → <code>POST /entry/{id}/duzenle</code> (antiforgery token'lı)</li>
+                        <li><code>EntryController</code> → <code>IEntryService.UpdateAsync</code> (yetki ve uzunluk kontrolü, <code>Entry.Edit()</code>, <code>SaveChangesAsync</code>)</li>
+                        <li><code>EntryService</code> → <code>IRealtimeNotifier.EntryUpdatedAsync</code></li>
+                        <li><code>SignalRRealtimeNotifier</code> metni güvenli HTML'e çevirip <code>topic-{id}</code> grubuna <code>entryUpdated</code> gönderir</li>
+                        <li>O başlığı açık tutan herkesin ekranında entry sayfa yenilenmeden güncellenir ve kısa bir vurgu animasyonu oynar</li>
+                    </ol>
+                    <p class="mb-0">Aynı yoldan yeni entry'ler (<code>entryAdded</code>), silinenler (<code>entryDeleted</code>) ve oy sayıları (<code>voteChanged</code>) da canlı yansır.
+                        JavaScript kapalıysa "düzenle" bağlantısı klasik düzenleme sayfasına gider.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 10 -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="h10">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c10" aria-expanded="false" aria-controls="c10">
+                    <span class="badge bg-warning text-dark me-2">10</span> Sağ alttaki sohbet paneli
+                </button>
+            </h2>
+            <div id="c10" class="accordion-collapse collapse" aria-labelledby="h10">
+                <div class="accordion-body">
+                    <ul>
+                        <li><strong>Genel oda:</strong> herkes okuyabilir, giriş yapanlar yazar. Mesajlar veritabanında (<code>ChatMessages</code>) saklanır; panel açılınca son 50 mesaj gelir.</li>
+                        <li><strong>Özel mesaj:</strong> "özel mesaj için nick" kutusuna bir nick yazıp gönderirsen mesaj yalnızca o kişiye gider (<code>Clients.Users(...)</code>).
+                            Konuşmalar üstteki seçicide listelenir; aynı mesajlar <code>/mesaj</code> sayfasında da görünür.</li>
+                        <li><strong>Düzenleme:</strong> kendi mesajının altında "düzenle" (ve genel odada "sil") çıkar; değişiklik karşı tarafa anında "düzenlendi" etiketiyle yansır.
+                            Başkasının mesajında bu butonlar yoktur; sunucu da ayrıca kontrol eder.</li>
+                        <li>Başlıkta kaç kişinin çevrimiçi olduğu yazar; panelin açık/kapalı durumu tarayıcıda hatırlanır; kapalıyken gelen mesaj sayısı rozet olarak görünür.</li>
+                        <li>Mesaj metinleri sayfaya her zaman <code>textContent</code> ile eklenir, HTML olarak yorumlanmaz.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- 11 -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="h11">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c11" aria-expanded="false" aria-controls="c11">
+                    <span class="badge bg-danger me-2">11</span> Visual Studio'da başlatınca MSSQL veritabanı oluşsun
+                </button>
+            </h2>
+            <div id="c11" class="accordion-collapse collapse" aria-labelledby="h11">
+                <div class="accordion-body">
+                    <ol>
+                        <li><code>Sozluk.sln</code>'i Visual Studio 2022 ile aç.</li>
+                        <li>Başlangıç projesi olarak <code>Sozluk.Web</code>'i seç (sağ tık → <em>Set as Startup Project</em>).</li>
+                        <li><kbd>F5</kbd>'e bas.</li>
+                    </ol>
+                    <p>Varsayılan bağlantı Visual Studio ile birlikte gelen <strong>SQL Server LocalDB</strong>'ye bakar:</p>
+<pre class="bg-light p-2 rounded small">Server=(localdb)\MSSQLLocalDB;Database=SozlukDb;Trusted_Connection=True;...</pre>
+                    <p>Uygulama açılırken <code>DatabaseInitializer</code> çalışır: <code>SozlukDb</code> yoksa <strong>oluşturur</strong>, tüm migration'ları uygular
+                        (16 tablo: 7 Identity + 8 sözlük + migration geçmişi) ve boşsa örnek veriyi ekler. Elle komut çalıştırman gerekmez.</p>
+                    <table class="table table-sm w-auto">
+                        <thead><tr><th>Hazır hesap</th><th>Şifre</th><th>Rol</th></tr></thead>
+                        <tbody>
+                            <tr><td>admin</td><td>Admin123!</td><td>admin</td></tr>
+                            <tr><td>ilk yazar</td><td>Yazar123!</td><td>yazar</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="alert alert-secondary small mb-0">
+                        Tam SQL Server kullanıyorsan <code>appsettings.json</code>'daki <code>DefaultConnection</code>'ı değiştir.
+                        Veritabanını elle kurmak istersen <code>database/SozlukDb.sql</code> (tekrar çalıştırılabilir script) hazır.
+                        Canlıya almadan önce hazır şifreleri değiştir (<code>Seed:AdminPassword</code>).
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 12 -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="h12">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c12" aria-expanded="false" aria-controls="c12">
+                    <span class="badge bg-dark me-2">12</span> Nasıl test ettim, ne buldum
+                </button>
+            </h2>
+            <div id="c12" class="accordion-collapse collapse" aria-labelledby="h12">
+                <div class="accordion-body">
+                    <p>Geliştirme ortamında Docker ile <strong>gerçek SQL Server 2022</strong> çalıştırıldı. Uygulama veritabanı <em>yokken</em> başlatıldı
+                        (Visual Studio'da F5'in aynısı): veritabanı oluştu, migration uygulandı, örnek veri eklendi.</p>
+                    <p>Sonra iki ayrı tarayıcı oturumuyla (bir çaylak, bir admin) uçtan uca test yapıldı. <span class="badge bg-success">31 / 31 geçti</span></p>
+                    <ul class="small">
+                        <li>Kayıt + giriş (Identity), başlık açma, <code>(bkz:)</code> biçimlendirmesi ve XSS koruması</li>
+                        <li>Bir kullanıcının yazdığı/düzenlediği entry'nin ve verdiği oyun diğerinin ekranına <strong>canlı</strong> gelmesi</li>
+                        <li>Genel sohbet, sohbet mesajı düzenleme, özel mesaj ve düzenlemesi, çevrimiçi sayısı</li>
+                        <li>Moderasyon: şikayet, çaylağı yazar yapma; girişsiz <code>/mod</code> erişiminin engellenmesi; antiforgery token'sız POST'un reddedilmesi</li>
+                    </ul>
+                    <p class="mb-1"><strong>Testin yakaladığı ve düzeltilen hatalar:</strong></p>
+                    <ul class="small mb-0">
+                        <li>Unit of Work yalnızca <code>IAsyncDisposable</code> olduğu için açılışta DI kabı kapanırken uygulama çöküyordu → DbContext'in ömrünü zaten DI yönettiğinden UoW'un dispose sözleşmesi kaldırıldı.</li>
+                        <li>Sohbet paneli açıkken sağ alttaki butonların üstünü kapatıyordu → panel açıkken sayfanın altına boşluk eklendi, içerik panelin üstüne kaydırılabiliyor.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- 13 -->
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="h13">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c13" aria-expanded="false" aria-controls="c13">
+                    <span class="badge bg-secondary me-2">13</span> Bilinen sınırlar
+                </button>
+            </h2>
+            <div id="c13" class="accordion-collapse collapse" aria-labelledby="h13">
+                <div class="accordion-body">
+                    <ul class="mb-0">
+                        <li>Rol değişikliği (ör. çaylak → yazar) kullanıcının menüsüne en geç <strong>1 dakika</strong> içinde yansır (Identity güvenlik damgası doğrulama aralığı).
+                            Yetki kontrolleri ise her istekte veritabanındaki role göre yapıldığı için anında geçerlidir. Uzaklaştırılan kullanıcının oturumu düşürülür.</li>
+                        <li>Çevrimiçi listesi sunucu belleğinde tutulur; birden fazla sunucuya ölçeklenirse SignalR için Redis backplane gerekir.</li>
+                        <li>Otomatik test projesi çözümde yok (istenen beş katmanın dışına çıkmamak için); uçtan uca testler geliştirme sırasında harici bir Playwright betiğiyle çalıştırıldı.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            const all = () => [...document.querySelectorAll('#steps .accordion-collapse')].map(el => bootstrap.Collapse.getOrCreateInstance(el, { toggle: false }));
+            document.getElementById('expandAll').onclick = () => all().forEach(c => c.show());
+            document.getElementById('collapseAll').onclick = () => all().forEach(c => c.hide());
+        })();
+    </script>
+}

@@ -1,23 +1,24 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@(ViewData["Title"] is string t ? t + " - sözlük" : "sözlük")</title>
+    @await RenderSectionAsync("Styles", required: false)
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body>
+<body data-author-id="@(User.AuthorId()?.ToString() ?? "")" data-nick="@User.Nick()">
 <header class="topbar">
     <div class="topbar-inner">
         <a class="logo" href="/">sözlük</a>
-        <form class="search" action="/ara" method="get">
-            <input name="q" placeholder="başlık, #entry, @@yazar" autocomplete="off" value="@Context.Request.Query["q"]" />
+        <form class="search" action="/ara" method="get" role="search">
+            <input name="q" placeholder="başlık, #entry, @@yazar" autocomplete="off" aria-label="ara" value="@Context.Request.Query["q"]" />
             <button type="submit">ara</button>
         </form>
         <nav class="usernav">
-            @if (User.Identity?.IsAuthenticated == true)
+            @if (User.IsSignedIn())
             {
-                <a href="/yazar/@Uri.EscapeDataString(User.Name()!)">@User.Name()</a>
+                <a href="/yazar/@Uri.EscapeDataString(User.Nick()!)">@User.Nick()</a>
                 <a href="/mesaj">mesaj</a>
                 @if (User.IsModerator())
                 {
@@ -42,6 +43,7 @@
         <a href="/?sol=dun">dün</a>
         <a href="/dunun-en-begenilenleri">dünün en beğenilenleri</a>
         <a href="/rastgele">rastgele</a>
+        <a href="/okubeni">okubeni</a>
     </div>
 </header>
 
@@ -62,10 +64,14 @@
     </main>
 </div>
 
-<footer class="footer">sözlük · ASP.NET Core MVC + SQL Server</footer>
+<footer class="footer">sözlük · ASP.NET Core MVC · soğan mimarisi · SignalR · SQL Server</footer>
+
+<partial name="_ChatPanel" />
 
 <form id="af">@Html.AntiForgeryToken()</form>
+<script src="~/lib/signalr/signalr.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>
+<script src="~/js/chat.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

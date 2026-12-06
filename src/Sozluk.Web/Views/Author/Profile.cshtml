@@ -1,0 +1,51 @@
+@model AuthorProfilePageDto
+@{
+    var p = Model.Profile;
+    ViewData["Title"] = p.Nick;
+    var nick = Uri.EscapeDataString(p.Nick);
+    var roleLabel = p.Role switch { AuthorRole.Caylak => "çaylak", AuthorRole.Yazar => "yazar", AuthorRole.Moderator => "moderatör", _ => "admin" };
+    var tabKey = Model.Tab switch { ProfileTab.Favorites => "favoriler", ProfileTab.Best => "begenilenler", _ => "entryler" };
+    var pager = new PagerViewModel(Model.Entries.Page, Model.Entries.TotalPages, $"/yazar/{nick}?tab={tabKey}");
+    var isSelf = User.Nick() == p.Nick;
+}
+<h1 class="page-title">@p.Nick <small class="muted">@roleLabel@(p.IsBanned ? " · uzaklaştırıldı" : "")</small></h1>
+@if (!string.IsNullOrEmpty(p.Bio))
+{
+    <div class="bio">@Formatter.Format(p.Bio)</div>
+}
+<p class="stats">@p.EntryCount entry · @p.TopicCount başlık · @p.TotalUpVotes artı · kayıt: @p.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</p>
+<div class="topic-tools">
+    @if (User.IsSignedIn() && !isSelf)
+    {
+        <a href="/mesaj/@nick">mesaj gönder</a>
+    }
+    @if (User.IsModerator() && !isSelf)
+    {
+        @if (p.Role == AuthorRole.Caylak)
+        {
+            <form action="/mod/yazar/@nick/rol" method="post" class="inline">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="role" value="Yazar" />
+                <button class="linklike">yazarlığa terfi et</button>
+            </form>
+        }
+        <form action="/mod/yazar/@nick/ban" method="post" class="inline">
+            @Html.AntiForgeryToken()
+            <button class="linklike">@(p.IsBanned ? "uzaklaştırmayı kaldır" : "uzaklaştır")</button>
+        </form>
+    }
+</div>
+<div class="tabs">
+    <a href="/yazar/@nick" class="@(Model.Tab == ProfileTab.Entries ? "on" : "")">entry'ler</a>
+    <a href="/yazar/@nick?tab=favoriler" class="@(Model.Tab == ProfileTab.Favorites ? "on" : "")">favoriler</a>
+    <a href="/yazar/@nick?tab=begenilenler" class="@(Model.Tab == ProfileTab.Best ? "on" : "")">en beğenilenler</a>
+</div>
+@foreach (var e in Model.Entries.Items)
+{
+    <partial name="_Entry" model="e" view-data='new ViewDataDictionary(ViewData) { ["ShowTopic"] = true }' />
+}
+@if (Model.Entries.Items.Count == 0)
+{
+    <p class="muted">burası boş.</p>
+}
+<partial name="_Pager" model="pager" />

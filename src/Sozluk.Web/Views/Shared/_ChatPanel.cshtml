@@ -1,0 +1,30 @@
+@* Sağ alttaki canlı sohbet paneli. Davranış: wwwroot/js/chat.js, sunucu: Hubs/ChatHub.cs *@
+<div id="chat" class="chat collapsed" aria-live="polite">
+    <button type="button" class="chat-toggle" aria-expanded="false" aria-controls="chat-body">
+        💬 sohbet <span class="chat-badge" hidden>0</span>
+    </button>
+    <section id="chat-body" class="chat-body">
+        <header class="chat-head">
+            <select class="chat-room" aria-label="oda">
+                <option value="">genel oda</option>
+            </select>
+            <span class="chat-online muted" title="çevrimiçi"></span>
+            <button type="button" class="chat-close" aria-label="kapat">×</button>
+        </header>
+        <ol class="chat-list"></ol>
+        @if (User.IsSignedIn())
+        {
+            <form class="chat-form" autocomplete="off">
+                <input name="nick" class="chat-dm-to" placeholder="özel mesaj için nick (boş = genel)" maxlength="40" />
+                <div class="chat-send">
+                    <input name="body" class="chat-input" placeholder="yaz..." maxlength="1000" required />
+                    <button type="submit">gönder</button>
+                </div>
+            </form>
+        }
+        else
+        {
+            <p class="chat-login muted"><a href="/giris">giriş yap</a>, sohbete katıl.</p>
+        }
+    </section>
+</div>

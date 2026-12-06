@@ -1,4 +1,4 @@
-@model SearchViewModel
+@model SearchOutcomeDto
 @{ ViewData["Title"] = Model.Query; }
 <h1 class="page-title">"@Model.Query"</h1>
 
@@ -22,17 +22,13 @@ else
     <form action="/baslik/ac" method="post" class="entry-form">
         @Html.AntiForgeryToken()
         <h3>bu başlığı sen aç</h3>
-        <input name="Title" value="@Model.Query" maxlength="100" required />
-        <div class="editor-buttons">
-            <button type="button" data-wrap="bkz">(bkz: )</button>
-            <button type="button" data-wrap="hede">`hede`</button>
-            <button type="button" data-wrap="ara">(ara: )</button>
-        </div>
-        <textarea name="Content" rows="6" maxlength="10000" required placeholder="ilk entry"></textarea>
+        <input name="title" value="@Model.Query" maxlength="100" required aria-label="başlık" />
+        <partial name="_EditorButtons" />
+        <textarea name="content" rows="6" maxlength="10000" required placeholder="ilk entry" aria-label="ilk entry"></textarea>
         <button type="submit" class="primary">başlığı aç</button>
     </form>
 }
-else if (User.Identity?.IsAuthenticated != true)
+else if (!User.IsSignedIn())
 {
     <p class="muted">başlık açmak için <a href="/giris">giriş yap</a>.</p>
 }

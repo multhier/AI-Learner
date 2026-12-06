@@ -1,30 +1,31 @@
-@model EntryView
+@model EntryDto
 @{
     var showTopic = ViewData["ShowTopic"] as bool? ?? false;
-    var authed = User.Identity?.IsAuthenticated == true;
+    var signedIn = User.IsSignedIn();
+    var canEdit = Model.IsMine || User.IsModerator();
 }
 <article class="entry" id="e@(Model.Id)" data-id="@Model.Id">
     @if (showTopic)
     {
         <h2 class="entry-topic"><a href="/baslik/@Model.TopicSlug--@Model.TopicId">@Model.TopicTitle</a></h2>
     }
-    <div class="entry-content">@EntryFormatter.Format(Model.Content)</div>
+    <div class="entry-content" data-raw="@Model.Content">@Formatter.Format(Model.Content)</div>
     <footer class="entry-footer">
         <div class="entry-actions">
             @if (Model.Number is int n)
             {
                 <span class="muted">@n.</span>
             }
-            <button class="vote up @(Model.MyVote > 0 ? "on" : "")" data-value="1" @(authed && !Model.IsMine ? "" : "disabled") title="artı">▲ <span>@Model.UpVotes</span></button>
-            <button class="vote down @(Model.MyVote < 0 ? "on" : "")" data-value="-1" @(authed && !Model.IsMine ? "" : "disabled") title="eksi">▼ <span>@Model.DownVotes</span></button>
-            <button class="fav @(Model.IsMyFavorite ? "on" : "")" @(authed ? "" : "disabled") title="favori">★ <span>@Model.FavoriteCount</span></button>
-            @if (authed && !Model.IsMine)
+            <button class="vote up @(Model.MyVote > 0 ? "on" : "")" data-value="1" @(signedIn && !Model.IsMine ? "" : "disabled") title="artı">▲ <span>@Model.UpVotes</span></button>
+            <button class="vote down @(Model.MyVote < 0 ? "on" : "")" data-value="-1" @(signedIn && !Model.IsMine ? "" : "disabled") title="eksi">▼ <span>@Model.DownVotes</span></button>
+            <button class="fav @(Model.IsMyFavorite ? "on" : "")" @(signedIn ? "" : "disabled") title="favori">★ <span>@Model.FavoriteCount</span></button>
+            @if (signedIn && !Model.IsMine)
             {
                 <button class="report linklike" title="şikayet">şikayet</button>
             }
-            @if (Model.IsMine || User.IsModerator())
+            @if (canEdit)
             {
-                <a href="/entry/@Model.Id/duzenle">düzenle</a>
+                <a class="edit-link" href="/entry/@Model.Id/duzenle">düzenle</a>
                 <form action="/entry/@Model.Id/sil" method="post" class="inline" onsubmit="return confirm('silinsin mi?')">
                     @Html.AntiForgeryToken()
                     <button class="linklike">sil</button>
@@ -32,13 +33,9 @@
             }
         </div>
         <div class="entry-meta">
-            <a class="author @(Model.AuthorRole == UserRole.Caylak ? "caylak" : "")" href="/yazar/@Uri.EscapeDataString(Model.AuthorName)">@Model.AuthorName</a>
+            <a class="author @(Model.AuthorRole == AuthorRole.Caylak ? "caylak" : "")" href="/yazar/@Uri.EscapeDataString(Model.AuthorNick)">@Model.AuthorNick</a>
             <a class="date" href="/entry/@Model.Id">
-                @Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
-                @if (Model.UpdatedAt is DateTime u)
-                {
-                    <text> ~ @u.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</text>
-                }
+                @Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")<span class="edited">@(Model.UpdatedAt is DateTime u ? " ~ " + u.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "")</span>
             </a>
         </div>
     </footer>

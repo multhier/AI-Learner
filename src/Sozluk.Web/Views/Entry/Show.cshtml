@@ -1,4 +1,9 @@
-@model EntryView
+@model EntryDto
 @{ ViewData["Title"] = $"{Model.TopicTitle} - #{Model.Id}"; }
-<partial name="_Entry" model="Model" view-data='new ViewDataDictionary(ViewData) { ["ShowTopic"] = true }' />
+<div id="topic" data-topic-id="@Model.TopicId" data-live-append="false">
+    <partial name="_Entry" model="Model" view-data='new ViewDataDictionary(ViewData) { ["ShowTopic"] = true }' />
+</div>
 <p><a href="/baslik/@Model.TopicSlug--@Model.TopicId">başlığın tamamı »</a></p>
+@section Scripts {
+    <script src="~/js/topic-live.js" asp-append-version="true"></script>
+}

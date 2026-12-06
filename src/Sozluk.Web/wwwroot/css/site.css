@@ -110,3 +110,60 @@ table.grid { border-collapse: collapse; width: 100%; }
 table.grid td, table.grid th { border-bottom: 1px solid var(--border); padding: 6px; text-align: left; }
 .bio { margin-bottom: 8px; }
 .footer { text-align: center; color: var(--muted); padding: 20px; font-size: 12px; }
+
+/* satır içi düzenleme (SignalR ile herkese yayınlanır) */
+.entry-content.editing { display: none; }
+.inline-editor { display: flex; flex-direction: column; gap: 6px; }
+.inline-editor .row { display: flex; gap: 8px; align-items: center; }
+.entry.flash { animation: flash 1.2s ease-out; }
+@keyframes flash { from { background: rgba(42, 122, 176, .15); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .entry.flash { animation: none; } }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.live-dot.on { background: var(--up); }
+.live-notice { padding: 8px 0; }
+.edited { color: var(--muted); }
+
+/* sağ alt sohbet paneli */
+.chat { position: fixed; right: 16px; bottom: 16px; z-index: 20; font-size: 13px; }
+.chat-toggle {
+    background: var(--accent); color: #fff; border: 0; border-radius: 20px; padding: 10px 16px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.2);
+}
+.chat:not(.collapsed) .chat-toggle { display: none; }
+.chat-badge { background: var(--down); color: #fff; border-radius: 10px; padding: 0 6px; margin-left: 4px; font-size: 11px; }
+.chat-body {
+    display: none; width: 340px; max-width: calc(100vw - 32px); height: 460px; max-height: calc(100vh - 120px);
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    box-shadow: 0 8px 28px rgba(0,0,0,.25); flex-direction: column; overflow: hidden;
+}
+.chat:not(.collapsed) .chat-body { display: flex; }
+.chat-head { display: flex; align-items: center; gap: 8px; padding: 8px; background: var(--accent); color: #fff; }
+.chat-room { flex: 1; min-width: 0; border-radius: 4px; border: 0; padding: 4px; font: inherit; }
+.chat-online { color: #e8f4fb; font-size: 11px; white-space: nowrap; }
+.chat-close { background: none; border: 0; color: #fff; font-size: 20px; line-height: 1; }
+.chat-list { list-style: none; margin: 0; padding: 8px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.chat-list li { background: var(--bg); border-radius: 8px; padding: 6px 8px; max-width: 88%; word-wrap: break-word; overflow-wrap: anywhere; }
+.chat-list li.mine { align-self: flex-end; background: #dcecf7; color: #123; }
+.chat-list li.system { align-self: center; background: none; color: var(--muted); font-size: 12px; }
+.chat-list .who { font-weight: 600; margin-right: 4px; }
+.chat-list .meta { display: block; font-size: 11px; color: var(--muted); }
+.chat-list .meta button { background: none; border: 0; color: var(--accent); padding: 0 0 0 6px; font-size: 11px; }
+.chat-list li.deleted .text { font-style: italic; color: var(--muted); }
+.chat-form { border-top: 1px solid var(--border); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.chat-send { display: flex; gap: 6px; }
+.chat-send button { background: var(--accent); color: #fff; border: 0; border-radius: 4px; padding: 0 12px; }
+.chat-dm-to { font-size: 12px; padding: 4px 8px; }
+.chat-login { padding: 10px; margin: 0; border-top: 1px solid var(--border); }
+@media (max-width: 480px) { .chat { right: 8px; bottom: 8px; } }
+.msg-edit { font-size: 12px; margin-left: 6px; }
+/* panel açıkken sayfanın altı panelin üstüne kaydırılabilsin */
+@media (min-width: 801px) { body.chat-open .layout { padding-bottom: 480px; } }
+
+/* okubeni (Bootstrap accordion) koyu temada siteyle uyumlu olsun */
+@media (prefers-color-scheme: dark) {
+    .okubeni .accordion-item, .okubeni .accordion-button, .okubeni .card, .okubeni .list-group-item, .okubeni .table { background: var(--panel); color: var(--text); border-color: var(--border); }
+    .okubeni .accordion-button:not(.collapsed) { background: #243341; color: var(--accent-dark); }
+    .okubeni pre.bg-light { background: var(--bg) !important; color: var(--text); }
+    .okubeni .table-light th { background: var(--bg); color: var(--text); }
+}
+.okubeni .accordion-button { font-size: 15px; }

@@ -1,10 +1,10 @@
-@model RegisterInput
+@model RegisterViewModel
 @{ ViewData["Title"] = "kayıt ol"; }
 <h1 class="page-title">kayıt ol</h1>
 <form method="post" class="auth-form">
     <div asp-validation-summary="All" class="alert error"></div>
-    <label asp-for="UserName">nick</label>
-    <input asp-for="UserName" autocomplete="username" />
+    <label asp-for="Nick">nick</label>
+    <input asp-for="Nick" autocomplete="username" />
     <label asp-for="Email">e-posta</label>
     <input asp-for="Email" autocomplete="email" />
     <label asp-for="Password">şifre</label>

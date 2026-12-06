@@ -1,21 +1,24 @@
-@model MessageThreadViewModel
-@{ ViewData["Title"] = Model.Other.UserName + " ile mesajlar"; }
-<h1 class="page-title"><a href="/mesaj">mesajlar</a> / <a href="/yazar/@Uri.EscapeDataString(Model.Other.UserName)">@Model.Other.UserName</a></h1>
-<div class="thread">
+@model MessageThreadDto
+@{ ViewData["Title"] = Model.OtherNick + " ile mesajlar"; }
+<h1 class="page-title"><a href="/mesaj">mesajlar</a> / <a href="/yazar/@Uri.EscapeDataString(Model.OtherNick)">@Model.OtherNick</a></h1>
+<div class="thread" data-other-id="@Model.OtherId">
     @foreach (var m in Model.Messages)
     {
-        var mine = m.SenderId == User.Id();
-        <div class="msg @(mine ? "mine" : "")">
-            <div>@m.Body</div>
-            <small class="muted">@m.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
+        <div class="msg @(m.IsMine ? "mine" : "")" data-id="@m.Id">
+            <div class="msg-body">@m.Body</div>
+            <small class="muted">@m.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")@(m.UpdatedAt != null ? " (düzenlendi)" : "")</small>
+            @if (m.IsMine)
+            {
+                <button type="button" class="linklike msg-edit">düzenle</button>
+            }
         </div>
     }
 </div>
-@if (Model.Other.Id != User.Id())
+@if (Model.OtherId != User.AuthorId())
 {
     <form method="post" class="entry-form">
         @Html.AntiForgeryToken()
-        <textarea name="body" rows="4" maxlength="5000" required></textarea>
+        <textarea name="body" rows="4" maxlength="5000" required aria-label="mesaj"></textarea>
         <button type="submit" class="primary">gönder</button>
     </form>
 }

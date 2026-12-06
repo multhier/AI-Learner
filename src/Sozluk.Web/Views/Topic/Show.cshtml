@@ -1,59 +1,69 @@
-@model TopicPageViewModel
+@model TopicPageDto
 @{
-    ViewData["Title"] = Model.Topic.Title;
-    var baseUrl = $"/baslik/{Model.Topic.Slug}--{Model.Topic.Id}";
-    var filter = (Model.Sort.Length > 0 ? $"a={Model.Sort}" : "") +
-                 (Model.Author != null ? $"{(Model.Sort.Length > 0 ? "&" : "")}yazar={Uri.EscapeDataString(Model.Author)}" : "");
-    var pagerBase = filter.Length > 0 ? $"{baseUrl}?{filter}" : baseUrl;
+    var topic = Model.Topic;
+    ViewData["Title"] = topic.Title;
+    var baseUrl = $"/baslik/{topic.Slug}--{topic.Id}";
+    var sortKey = Model.Sort switch { EntrySort.Best => "nice", EntrySort.Today => "bugun", _ => "" };
+    var query = new List<string>();
+    if (sortKey != "") query.Add($"a={sortKey}");
+    if (Model.AuthorFilter != null) query.Add($"yazar={Uri.EscapeDataString(Model.AuthorFilter)}");
+    var pager = new PagerViewModel(Model.Entries.Page, Model.Entries.TotalPages, query.Count > 0 ? $"{baseUrl}?{string.Join("&", query)}" : baseUrl);
+    // Canlı eklemeler yalnızca kronolojik görünümün son sayfasında listeye eklenir.
+    var liveAppend = Model.Sort == EntrySort.Chronological && Model.AuthorFilter == null && Model.Entries.Page == Model.Entries.TotalPages;
 }
-<h1 class="page-title"><a href="@baseUrl">@Model.Topic.Title</a>
-    @if (Model.Topic.IsLocked) { <small class="muted">(kilitli)</small> }
+<div id="topic" data-topic-id="@topic.Id" data-live-append="@(liveAppend ? "true" : "false")">
+<h1 class="page-title"><a href="@baseUrl">@topic.Title</a>
+    @if (topic.IsLocked) { <small class="muted">(kilitli)</small> }
 </h1>
 <div class="topic-tools">
-    <a href="@baseUrl" class="@(Model.Sort == "" ? "on" : "")">tümü</a>
-    <a href="@baseUrl?a=nice" class="@(Model.Sort == "nice" ? "on" : "")">şükela</a>
-    <a href="@baseUrl?a=bugun" class="@(Model.Sort == "bugun" ? "on" : "")">bugün</a>
-    @if (User.Identity?.IsAuthenticated == true)
+    <a href="@baseUrl" class="@(sortKey == "" && Model.AuthorFilter == null ? "on" : "")">tümü</a>
+    <a href="@baseUrl?a=nice" class="@(sortKey == "nice" ? "on" : "")">şükela</a>
+    <a href="@baseUrl?a=bugun" class="@(sortKey == "bugun" ? "on" : "")">bugün</a>
+    @if (User.IsSignedIn())
     {
-        <a href="@baseUrl?yazar=@Uri.EscapeDataString(User.Name()!)">benimkiler</a>
+        <a href="@baseUrl?yazar=@Uri.EscapeDataString(User.Nick()!)" class="@(Model.AuthorFilter == User.Nick() ? "on" : "")">benimkiler</a>
     }
     @if (User.IsModerator())
     {
-        <form action="/baslik/@Model.Topic.Id/kilit" method="post" class="inline">
+        <form action="/baslik/@topic.Id/kilit" method="post" class="inline">
             @Html.AntiForgeryToken()
-            <button class="linklike">@(Model.Topic.IsLocked ? "kilidi aç" : "kilitle")</button>
+            <button class="linklike">@(topic.IsLocked ? "kilidi aç" : "kilitle")</button>
         </form>
     }
-    <partial name="_Pager" model="(Model.Page, Model.TotalPages, pagerBase)" />
+    <span class="live-dot" title="canlı bağlantı"></span>
+    <partial name="_Pager" model="pager" />
 </div>
 
-@foreach (var e in Model.Entries)
+<div class="entries">
+@foreach (var e in Model.Entries.Items)
 {
     <partial name="_Entry" model="e" />
 }
-@if (Model.Entries.Count == 0)
+</div>
+@if (Model.Entries.Items.Count == 0)
 {
-    <p class="muted">bu filtreye uyan entry yok.</p>
+    <p class="muted empty">bu filtreye uyan entry yok.</p>
 }
+<div class="live-notice" hidden><a href="@baseUrl?p=@(Model.Entries.TotalPages + 1)">yeni entry var, göster »</a></div>
 
-<partial name="_Pager" model="(Model.Page, Model.TotalPages, pagerBase)" />
+<partial name="_Pager" model="pager" />
 
-@if (User.Identity?.IsAuthenticated == true && (!Model.Topic.IsLocked || User.IsModerator()))
+@if (User.IsSignedIn() && (!topic.IsLocked || User.IsModerator()))
 {
     <form action="/entry/ekle" method="post" class="entry-form">
         @Html.AntiForgeryToken()
-        <input type="hidden" name="TopicId" value="@Model.Topic.Id" />
-        <label for="Content">"@Model.Topic.Title" hakkında bilgi ver</label>
-        <div class="editor-buttons">
-            <button type="button" data-wrap="bkz">(bkz: )</button>
-            <button type="button" data-wrap="hede">`hede`</button>
-            <button type="button" data-wrap="ara">(ara: )</button>
-        </div>
-        <textarea id="Content" name="Content" rows="6" maxlength="10000" required></textarea>
+        <input type="hidden" name="topicId" value="@topic.Id" />
+        <label for="content">"@topic.Title" hakkında bilgi ver</label>
+        <partial name="_EditorButtons" />
+        <textarea id="content" name="content" rows="6" maxlength="10000" required>@TempData["Draft"]</textarea>
         <button type="submit" class="primary">yolla</button>
     </form>
 }
-else if (User.Identity?.IsAuthenticated != true)
+else if (!User.IsSignedIn())
 {
     <p class="muted"><a href="/giris?returnUrl=@Uri.EscapeDataString(baseUrl)">giriş yap</a> ya da <a href="/kayit">kayıt ol</a>, sen de yaz.</p>
+}
+</div>
+@section Scripts {
+    <script src="~/js/topic-live.js" asp-append-version="true"></script>
 }

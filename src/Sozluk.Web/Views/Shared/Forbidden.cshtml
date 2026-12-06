@@ -1,0 +1,4 @@
+@model string?
+@{ ViewData["Title"] = "yetkisiz"; Context.Response.StatusCode = 403; }
+<h1 class="page-title">@(Model ?? "bu işlem için yetkin yok")</h1>
+<p class="muted"><a href="/">ana sayfaya dön</a></p>

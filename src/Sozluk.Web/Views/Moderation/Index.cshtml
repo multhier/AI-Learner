@@ -1,20 +1,17 @@
-@{
-    ViewData["Title"] = "moderasyon";
-    var reports = (List<Report>)ViewBag.Reports;
-    var caylaklar = (List<CaylakItem>)ViewBag.Caylaklar;
-}
+@model ModerationDashboardDto
+@{ ViewData["Title"] = "moderasyon"; }
 <h1 class="page-title">moderasyon</h1>
 
-<h3>açık şikayetler (@reports.Count)</h3>
-@foreach (var r in reports)
+<h3>açık şikayetler (@Model.OpenReports.Count)</h3>
+@foreach (var r in Model.OpenReports)
 {
     <div class="report-box">
         <p><a href="/entry/@r.EntryId">#@r.EntryId</a> ·
-            <a href="/baslik/@r.Entry!.Topic!.Slug--@r.Entry.TopicId">@r.Entry.Topic.Title</a> ·
-            yazar: <a href="/yazar/@Uri.EscapeDataString(r.Entry.Author!.UserName)">@r.Entry.Author.UserName</a>
-            @(r.Entry.IsDeleted ? "(silinmiş)" : "")</p>
-        <blockquote>@EntryFormatter.Format(r.Entry.Content)</blockquote>
-        <p class="muted">şikayet eden: @r.Reporter!.UserName — "@r.Reason"</p>
+            <a href="/baslik/@r.TopicSlug--@r.TopicId">@r.TopicTitle</a> ·
+            yazar: <a href="/yazar/@Uri.EscapeDataString(r.EntryAuthorNick)">@r.EntryAuthorNick</a>
+            @(r.EntryDeleted ? "(silinmiş)" : "")</p>
+        <blockquote>@Formatter.Format(r.EntryContent)</blockquote>
+        <p class="muted">şikayet eden: @r.ReporterNick — "@r.Reason"</p>
         <form action="/mod/sikayet/@r.Id/kapat" method="post" class="inline">
             @Html.AntiForgeryToken()
             <button name="deleteEntry" value="true">entry'yi sil ve kapat</button>
@@ -22,7 +19,7 @@
         </form>
     </div>
 }
-@if (reports.Count == 0)
+@if (Model.OpenReports.Count == 0)
 {
     <p class="muted">açık şikayet yok.</p>
 }
@@ -30,15 +27,14 @@
 <h3>çaylaklar</h3>
 <table class="grid">
     <tr><th>nick</th><th>entry</th><th>kayıt</th><th></th></tr>
-    @foreach (var c in caylaklar)
+    @foreach (var c in Model.Caylaklar)
     {
-        var nick = c.UserName;
         <tr>
-            <td><a href="/yazar/@Uri.EscapeDataString(nick)">@nick</a></td>
+            <td><a href="/yazar/@Uri.EscapeDataString(c.Nick)">@c.Nick</a></td>
             <td>@c.EntryCount</td>
-            <td>@(c.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy"))</td>
+            <td>@c.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</td>
             <td>
-                <form action="/mod/yazar/@Uri.EscapeDataString(nick)/rol" method="post" class="inline">
+                <form action="/mod/yazar/@Uri.EscapeDataString(c.Nick)/rol" method="post" class="inline">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="role" value="Yazar" />
                     <button>yazar yap</button>
