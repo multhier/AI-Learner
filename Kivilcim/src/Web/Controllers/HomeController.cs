@@ -55,6 +55,14 @@ public class HomeController : KivilcimController
         });
     }
 
+    /// <summary>Oku beni: projenin nereden başladığını ve her katmanda ne yapıldığını adım adım anlatır.</summary>
+    [HttpGet("/okubeni")]
+    public IActionResult OkuBeni() => View();
+
+    /// <summary>Oku beni sayfasının çocuklara göre yazılmış kısa ve kolay hâli.</summary>
+    [HttpGet("/okubeni/kolay")]
+    public IActionResult OkuBeniKolay() => View();
+
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {

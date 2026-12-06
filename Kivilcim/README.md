@@ -121,10 +121,12 @@ Tabloların açıklaması: [docs/VERITABANI.md](docs/VERITABANI.md)
 
 Çözüm dosyası: `Kivilcim.sln`. Visual Studio'da başlangıç projesi **Kivilcim** (Web) olmalı; F5 veritabanını oluşturur.
 
+Projenin adım adım anlatımı sitede **/okubeni** adresindedir (çocuklar için kısa hâli: **/okubeni/kolay**).
+
 ```
 Kivilcim.sln
 src/Core/        Abstractions, Results, Realtime
-src/Model/       Entities.cs
+src/Model/       Entities/ (her tablo ayrı dosya), Enums/, Identity/ApplicationUser.cs
 src/Bll/         Abstractions, Dtos, Services, Rules, Media, Utilities
 src/Dal/         Data (DbContext, Migrations, SeedData), Repositories, Storage, Email, Identity
 src/Web/         Controllers, Views, Hubs, Realtime, Helpers, Models, wwwroot, Areas/Identity

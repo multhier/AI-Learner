@@ -1,0 +1,1492 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kıvılcım Oku Beni</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        body { background: #f5f7fa; color: #222; }
+        .ust-baslik { background-color: #00c1ff; color: white; text-align: center; border-bottom: 5px solid #00ffc1; padding: 10px 0; margin: 0; }
+        .readme { max-width: 1100px; margin: 0 auto; padding: 16px; text-align: left; }
+        .readme h3 { font-size: 24px; }
+        .readme h3 small { font-size: 60%; color: #666; }
+        .readme h5 { font-size: 16px; line-height: 1.6; color: #444; }
+        .bolum { padding: 8px 4px; }
+        .kod { padding: 12px; border-radius: 6px; font-size: 13px; white-space: pre; overflow-x: auto; background: #eef1f4; border: 1px solid #d7dde3; }
+        .kod b { display: block; margin-bottom: 6px; font-family: system-ui, sans-serif; }
+        .bgc-lred { background: #ffb8b8 }
+        .bgc-lblue { background: #9ed6ff }
+        .bgc-lorange { background: #ffd1b0 }
+        .bgc-lyellow { background: #fff5bb }
+        .bgc-lgreen { background: #b0ffbb }
+        .bgc-lpurple { background: #d6c8ff }
+        .bgc-lbrown { background: #d8ccc2 }
+        .bgc-lturkuaz { background: #c4ffff }
+        .guncel { background: #fff5bb; border-left: 5px solid #f0a500; padding: 8px 12px; margin: 10px 0; color: #333; }
+        .guncel b:first-child { color: #b36b00; }
+        .baslik-koyu { background: #343a40; color: #fff; display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 18px; }
+        hr.new1 { border-top: 1px dashed #888; }
+        hr.new2 { border-top: 3px solid #00c1ff; opacity: 1; }
+        hr.son-cizgi { border-top: 8px solid #00c1ff; opacity: 1; }
+        .ekran { max-width: 100%; width: 520px; border: 1px solid #ccc; border-radius: 6px; margin: 8px 0; }
+        .daralt { display: inline-block; margin-top: 8px; }
+        .table { font-size: 14px; }
+    </style>
+</head>
+<body>
+    <h2 class="ust-baslik">Kıvılcım Blog Sitesi Proje Aşamaları</h2>
+
+    <div class="readme">
+        <p class="mt-2">
+            Bu sayfa Kıvılcım'ın nereden başladığını, hangi sırayla yapıldığını ve her katmanda ne olduğunu anlatır.
+            Kod parçaları projedeki gerçek dosyalardan alınmıştır. Başlıklara tıklayınca açılır, "- Daralt" ile kapanır.
+            <span class="d-block mt-1">Sarı kutular (<b>Güncel not</b>) sonradan değişen yerleri gösterir.</span>
+        </p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <a class="btn btn-sm btn-primary" href="/">&larr; Siteye dön</a>
+            <a class="btn btn-sm btn-outline-secondary" href="/okubeni/kolay">Kolay anlatım (çocuklar için)</a>
+            <button type="button" class="btn btn-sm btn-outline-dark" id="hepsiniAc">Hepsini aç</button>
+            <button type="button" class="btn btn-sm btn-outline-dark" id="hepsiniKapat">Hepsini kapat</button>
+        </div>
+        <br /><hr class="new2" /><br />
+
+    <h3><a data-bs-toggle="collapse" href="#bolum1" role="button" aria-expanded="false" aria-controls="bolum1">1. Önbilgi, Kronoloji ve Katmanlar</a></h3>
+    <div class="collapse bolum" id="bolum1">
+
+        <h4>Kıvılcım nedir?</h4>
+        <p>
+            Kıvılcım, Tumblr benzeri bir <b>blog ve paylaşım sitesidir</b>. Her kullanıcının kendi blogu olur (<i>/blog/ad</i>).<br />
+            Yazı, fotoğraf (en fazla 30 tane), alıntı, bağlantı ve video paylaşılabilir. Gönderiler beğenilir, yeniden paylaşılır (reblog),
+            yanıtlanır ve etiketlenir. Kullanıcılar birbirini takip eder, özel mesajlaşır ve bildirim alır.<br />
+            Tumblr'ın adı, logosu ya da tasarımı kopyalanmadı; yalnızca "blog + akış + etiket" fikri örnek alındı.
+        </p>
+        <h4>Nereden başladık? (Kronoloji)</h4>
+        <table class="table table-sm table-bordered bg-white">
+            <thead class="table-light"><tr><th>#</th><th>Adım</th><th>Ne yapıldı, neden?</th></tr></thead>
+            <tbody>
+                <tr><td>1</td><td>İnceleme</td><td>REA (tersine mühendislik aracı) kuruldu; Tumblr'ın herkese açık sayfası incelenip sayfa sayfa yükleme ve gizli etiket gibi fikirler çıkarıldı.</td></tr>
+                <tr><td>2</td><td>İlk sürüm</td><td>Tek bir ASP.NET Core 8 MVC projesi (Controllers, Models, Data, Views) ve SQL Server. Identity ile üyelik, demo kullanıcılar (seed).</td></tr>
+                <tr><td>3</td><td>Özellikler</td><td>Bildirimler, özel mesajlar, video gönderisi, şifremi unuttum, gizli etiketler, arama, keşfet, trend etiketler.</td></tr>
+                <tr><td>4</td><td>Fotoğraf galerisi</td><td>Tek resim yerine 30 resme kadar galeri: <i>PostImages</i> tablosu ve yeni migration (eski resimler kaybolmadan taşındı).</td></tr>
+                <tr><td>5</td><td>Yayına hazırlık</td><td>Dockerfile, docker-compose (SQL Server + site), GitHub Actions ile otomatik derleme; Playwright ile tarayıcı testleri ve ekran görüntüleri.</td></tr>
+                <tr><td>6</td><td>Soğan mimarisi</td><td>Tek proje 5 katmana bölündü: Core, Model, Bll, Dal, Web. Unit of Work ve SOLID uygulandı.</td></tr>
+                <tr><td>7</td><td>Canlılık</td><td>SignalR: bildirim, mesaj, yanıt ve gönderi düzenlemesi sayfa yenilenmeden gelir. Sağ altta sohbet paneli.</td></tr>
+                <tr><td>8</td><td>Düzenleme</td><td>Kullanıcı kendi gönderisini düzenleyebilir (başlık, metin, etiket, resim sırası).</td></tr>
+                <tr><td>9</td><td>Entity'ler ayrıldı</td><td>Model katmanındaki tek <i>Entities.cs</i> dosyası, her sınıf kendi dosyasında olacak şekilde 13 dosyaya bölündü.</td></tr>
+            </tbody>
+        </table>
+
+        <h4>Katmanlar ve bağımlılıklar</h4>
+        <p>
+            Projede <b>Soğan Mimarisi (Onion Architecture)</b> uygulanır: bağımlılıklar dıştan içe doğru akar, iç katmanlar dış katmanları tanımaz.<br />
+            Sıralama içten dışa: <b>Core &larr; Model &larr; Bll &larr; Dal &larr; Web</b>. (A &rarr; B: A, B'yi kullanır)
+        </p>
+        <table class="table table-sm table-bordered bg-white">
+            <thead class="table-light"><tr><th>Katman</th><th>Görevi</th><th>Kimi tanır?</th></tr></thead>
+            <tbody>
+                <tr><td><b>Core</b></td><td>Ortak soyutlamalar: IRepository, IUnitOfWork, IQueryExecutor, IFileStorage, IRealtimeNotifier, Result</td><td>Hiçbir proje (hiçbir NuGet paketi de yok)</td></tr>
+                <tr><td><b>Model</b></td><td>Entity sınıfları (tablolar) ve enum'lar</td><td>Core</td></tr>
+                <tr><td><b>Bll</b></td><td>İş kuralları: servisler, DTO'lar, doğrulama</td><td>Core, Model</td></tr>
+                <tr><td><b>Dal</b></td><td>EF Core, ApplicationDbContext, Repository, UnitOfWork, migration'lar, Identity ayarı, dosya ve e-posta</td><td>Core, Model, Bll</td></tr>
+                <tr><td><b>Web</b></td><td>MVC: controller, view, SignalR hub, Identity sayfaları</td><td>Core, Model, Bll; Dal yalnızca Program.cs'teki kayıt için</td></tr>
+            </tbody>
+        </table>
+        <p>
+            Bilgilere <b>arayüzler (interface)</b> aracılığıyla erişilir. Somut sınıflar <b>Dependency Injection</b> ile bağlanır:
+            sınıf ihtiyacını kendisi <i>new</i> ile yapmaz, dışarıdan (constructor'dan) alır. Kimin ne alacağını her katman kendisi söyler:
+            Bll &rarr; <i>AddBll()</i>, Dal &rarr; <i>AddDal()</i>. Program.cs bu iki metodu çağıran <b>composition root</b>'tur.<br />
+            Repository arayüzü bir <b>menü</b> gibidir: "gönderileri getir", "beğeni ekle". Mutfak Dal katmanıdır; yemek bugün EF Core ile pişer,
+            yarın başka bir araçla pişebilir, menü değişmez.
+        </p>
+<div class="guncel"><b>Güncel not:</b> Web'in Dal'a referansı yalnızca iki iş için vardır: Program.cs'teki <i>AddDal()</i> çağrısı ve Identity sayfalarının
+            <i>ApplicationUser</i>/<i>DbContext</i> kaydı. Bu, .NET'teki yaygın soğan/temiz mimari şablonlarında da kabul edilen bir
+            composition root istisnasıdır; controller'lar Dal'ın somut sınıflarını (Repository, DbContext) hiç kullanmaz.</div>
+
+        <h4>SOLID kısaca</h4>
+        <ul>
+            <li><b>S - Single Responsibility (Tek sorumluluk):</b> Her sınıfın tek bir işi var. PostService gönderi yazar, PostQueryService okur; her entity kendi dosyasında.</li>
+            <li><b>O - Open/Closed (Gelişime açık, değişime kapalı):</b> Yeni bir dosya saklama yöntemi için IFileStorage'ı uygulayan yeni sınıf yazılır, servisler değişmez.</li>
+            <li><b>L - Liskov:</b> IFileStorage'ın her uygulaması (yerel disk, ileride bulut) aynı sözleşmeye uyar, birbirinin yerine kullanılabilir.</li>
+            <li><b>I - Interface Segregation (Küçük arayüzler):</b> Okuma (IPostQueryService) ve yazma (IPostService) ayrı arayüzler; kimse kullanmadığı metoda bağımlı değil.</li>
+            <li><b>D - Dependency Inversion:</b> Bll, EF Core'u ya da SignalR'ı bilmez; Core'daki arayüzlere (IUnitOfWork, IQueryExecutor, IRealtimeNotifier) bağımlıdır.</li>
+        </ul>
+        <h4>Klasör yapısı</h4>
+<pre class="kod bgc-lturkuaz">Kivilcim/
+├── Kivilcim.sln
+├── src/
+│   ├── Core/   Kivilcim.Core.csproj    Abstractions/, Realtime/, Results/
+│   ├── Model/  Kivilcim.Model.csproj   Entities/, Enums/, Identity/
+│   ├── Bll/    Kivilcim.Bll.csproj     Abstractions/, Services/, Dtos/, Media/, Rules/, Utilities/
+│   ├── Dal/    Kivilcim.Dal.csproj     Data/ (DbContext, Migrations, SeedData), Repositories/, Storage/, Email/, Identity/
+│   └── Web/    Kivilcim.Web.csproj     Controllers/, Views/, Hubs/, Realtime/, Areas/Identity/, wwwroot/
+├── Dockerfile
+├── docs/        veritabanı şeması
+└── test-images/ ekran görüntüleri</pre>
+
+        <a href="/images/okubeni/ana-sayfa-giris-masaustu.png"><img src="/images/okubeni/ana-sayfa-giris-masaustu.png" class="ekran" alt="Giriş yaptıktan sonraki ana sayfa" /></a>
+
+        <a class="daralt" data-bs-toggle="collapse" href="#bolum1" role="button" aria-controls="bolum1">- Daralt</a>
+    </div>
+
+    <br /><hr class="new2" /><br />
+
+    <h3><a data-bs-toggle="collapse" href="#bolum2" role="button" aria-expanded="false" aria-controls="bolum2">2. Model Katmanı <small>(Entity'ler, her biri ayrı dosyada)</small></a></h3>
+    <div class="collapse bolum" id="bolum2">
+
+        <p>
+            Model katmanı, veritabanındaki tabloların C# karşılığı olan <b>entity</b> sınıflarını tutar. Hiçbir iş kuralı içermez.<br />
+            Her entity <b>kendi dosyasındadır</b> (SOLID'deki S: tek sorumluluk). Böylece bir tabloyu değiştirmek isteyen, yalnızca o dosyayı açar;
+            Git geçmişinde de hangi tablonun ne zaman değiştiği açıkça görünür.
+        </p>
+<div class="guncel"><b>Güncel not:</b> Projenin ilk hâlinde tüm entity'ler tek bir <i>Model/Entities.cs</i> dosyasındaydı. Bu dosya 13 dosyaya bölündü:
+            <i>Entities/</i> (10 tablo), <i>Enums/</i> (2 enum), <i>Identity/</i> (ApplicationUser). Namespace (<i>Kivilcim.Model</i>) aynı kaldığı için
+            başka hiçbir dosya değişmedi; <i>dotnet ef migrations has-pending-model-changes</i> komutu "modelde değişiklik yok" dedi,
+            yani veritabanı da aynı kaldı.</div>
+<pre class="kod bgc-lturkuaz">Model/
+├── Kivilcim.Model.csproj          (Core&#x27;a ve Identity.EntityFrameworkCore paketine bağlı)
+├── Identity/ApplicationUser.cs
+├── Enums/PostType.cs
+├── Enums/NotificationType.cs
+└── Entities/
+    ├── Post.cs        ├── PostImage.cs   ├── Tag.cs
+    ├── PostTag.cs     ├── Like.cs        ├── Follow.cs
+    ├── Reply.cs       ├── HiddenTag.cs   ├── Notification.cs
+    └── Message.cs</pre>
+
+        <h5>
+            İlişkiler: Bir gönderinin birden çok etiketi, bir etiketin birden çok gönderisi olabilir (çoka-çok, PostTag ara tablosu).<br />
+            Örneğin "kedi" etiketi yüzlerce gönderide, bir gönderi de "kedi", "fotoğraf", "sevimli" etiketlerinde olabilir.<br />
+            Aynı PostId-TagId ikilisi ikinci kez eklenmek istenirse birleşik birincil anahtar sayesinde veritabanı hata verir.
+        </h5>
+        <p class="mb-1 mt-3">Kullanıcı. IdentityUser&#x27;dan kalıtım alır; blog adı, görünen ad, biyografi ve profil resmi eklenir.</p>
+<pre class="kod bgc-lblue"><b>Model/Identity/ApplicationUser.cs</b>
+using Microsoft.AspNetCore.Identity;
+
+namespace Kivilcim.Model;
+
+public class ApplicationUser : IdentityUser
+{
+    /// &lt;summary&gt;Blog adresinde görünen benzersiz ad: /blog/{BlogName}&lt;/summary&gt;
+    public string? BlogName { get; set; }
+    public string DisplayName { get; set; } = &quot;&quot;;
+    public string? Bio { get; set; }
+    public string? AvatarPath { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public List&lt;Post&gt; Posts { get; set; } = new();
+    public List&lt;Follow&gt; Followers { get; set; } = new();
+    public List&lt;Follow&gt; Following { get; set; } = new();
+    public List&lt;HiddenTag&gt; HiddenTags { get; set; } = new();
+}</pre>
+        <p class="mb-1 mt-3">Gönderi türleri. Veritabanında sayı (int) olarak saklanır.</p>
+<pre class="kod bgc-lyellow"><b>Model/Enums/PostType.cs</b>
+namespace Kivilcim.Model;
+
+public enum PostType
+{
+    Text = 0,
+    Photo = 1,
+    Quote = 2,
+    Link = 3,
+    Video = 4
+}</pre>
+        <p class="mb-1 mt-3">Gönderi. Yazarı, türü, içeriği vardır. Reblog ise ReblogOfId asıl gönderiyi gösterir (kendine ilişki).</p>
+<pre class="kod bgc-lred"><b>Model/Entities/Post.cs</b>
+namespace Kivilcim.Model;
+
+public class Post
+{
+    public int Id { get; set; }
+
+    public string AuthorId { get; set; } = &quot;&quot;;
+    public ApplicationUser Author { get; set; } = null!;
+
+    public PostType Type { get; set; }
+    public string? Title { get; set; }
+    public string? Body { get; set; }
+    public string? VideoPath { get; set; }
+    public string? LinkUrl { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    /// &lt;summary&gt;Yeniden paylaşımsa (reblog) asıl gönderinin Id&#x27;si. Her zaman zincirin köküne işaret eder.&lt;/summary&gt;
+    public int? ReblogOfId { get; set; }
+    public Post? ReblogOf { get; set; }
+    public List&lt;Post&gt; Reblogs { get; set; } = new();
+
+    /// &lt;summary&gt;Fotoğraf gönderisinin görselleri (en fazla 30), sırasıyla.&lt;/summary&gt;
+    public List&lt;PostImage&gt; Images { get; set; } = new();
+    public List&lt;PostTag&gt; PostTags { get; set; } = new();
+    public List&lt;Like&gt; Likes { get; set; } = new();
+    public List&lt;Reply&gt; Replies { get; set; } = new();
+}</pre>
+        <p class="mb-1 mt-3">Fotoğraf gönderisinin her bir resmi. SortOrder ile sırası tutulur (en fazla 30).</p>
+<pre class="kod bgc-lgreen"><b>Model/Entities/PostImage.cs</b>
+namespace Kivilcim.Model;
+
+/// &lt;summary&gt;Fotoğraf gönderisindeki tek bir görsel: yüklenen dosya ya da internet bağlantısı.&lt;/summary&gt;
+public class PostImage
+{
+    public int Id { get; set; }
+    public int PostId { get; set; }
+    public Post Post { get; set; } = null!;
+    /// &lt;summary&gt;Yüklenen dosyada &quot;/uploads/posts/...&quot; yolu, internetten eklenende tam adres.&lt;/summary&gt;
+    public string Url { get; set; } = &quot;&quot;;
+    public bool IsExternal { get; set; }
+    public int SortOrder { get; set; }
+}</pre>
+        <p class="mb-1 mt-3">Etiket. Adı benzersizdir.</p>
+<pre class="kod bgc-lbrown"><b>Model/Entities/Tag.cs</b>
+namespace Kivilcim.Model;
+
+public class Tag
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = &quot;&quot;;
+    public List&lt;PostTag&gt; PostTags { get; set; } = new();
+}</pre>
+        <p class="mb-1 mt-3">Gönderi ve etiket arasındaki çoka-çok (many-to-many) ara tablo. İki birincil anahtar: PostId + TagId.</p>
+<pre class="kod bgc-lpurple"><b>Model/Entities/PostTag.cs</b>
+namespace Kivilcim.Model;
+
+public class PostTag
+{
+    public int PostId { get; set; }
+    public Post Post { get; set; } = null!;
+    public int TagId { get; set; }
+    public Tag Tag { get; set; } = null!;
+}</pre>
+        <p class="mb-1 mt-3">Beğeni. Bir kullanıcı bir gönderiyi bir kez beğenir: anahtar UserId + PostId.</p>
+<pre class="kod bgc-lorange"><b>Model/Entities/Like.cs</b>
+namespace Kivilcim.Model;
+
+public class Like
+{
+    public string UserId { get; set; } = &quot;&quot;;
+    public ApplicationUser User { get; set; } = null!;
+    public int PostId { get; set; }
+    public Post Post { get; set; } = null!;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}</pre>
+        <p class="mb-1 mt-3">Takip. Kullanıcıdan kullanıcıya çoka-çok ilişki: FollowerId (takip eden) + FolloweeId (takip edilen).</p>
+<pre class="kod bgc-lturkuaz"><b>Model/Entities/Follow.cs</b>
+namespace Kivilcim.Model;
+
+public class Follow
+{
+    public string FollowerId { get; set; } = &quot;&quot;;
+    public ApplicationUser Follower { get; set; } = null!;
+    public string FolloweeId { get; set; } = &quot;&quot;;
+    public ApplicationUser Followee { get; set; } = null!;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}</pre>
+        <p class="mb-1 mt-3">Gönderiye yazılan yanıt.</p>
+<pre class="kod bgc-lblue"><b>Model/Entities/Reply.cs</b>
+namespace Kivilcim.Model;
+
+public class Reply
+{
+    public int Id { get; set; }
+    public int PostId { get; set; }
+    public Post Post { get; set; } = null!;
+    public string UserId { get; set; } = &quot;&quot;;
+    public ApplicationUser User { get; set; } = null!;
+    public string Body { get; set; } = &quot;&quot;;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}</pre>
+        <p class="mb-1 mt-3">Kullanıcının akışında görmek istemediği etiket.</p>
+<pre class="kod bgc-lyellow"><b>Model/Entities/HiddenTag.cs</b>
+namespace Kivilcim.Model;
+
+/// &lt;summary&gt;Kullanıcının akışında görmek istemediği etiketler.&lt;/summary&gt;
+public class HiddenTag
+{
+    public string UserId { get; set; } = &quot;&quot;;
+    public ApplicationUser User { get; set; } = null!;
+    public string TagName { get; set; } = &quot;&quot;;
+}</pre>
+        <p class="mb-1 mt-3">Bildirim türleri.</p>
+<pre class="kod bgc-lred"><b>Model/Enums/NotificationType.cs</b>
+namespace Kivilcim.Model;
+
+public enum NotificationType
+{
+    Like = 0,
+    Reblog = 1,
+    Reply = 2,
+    Follow = 3
+}</pre>
+        <p class="mb-1 mt-3">Bildirim: Actor (yapan) Recipient&#x27;e (alan) bir şey yaptı.</p>
+<pre class="kod bgc-lgreen"><b>Model/Entities/Notification.cs</b>
+namespace Kivilcim.Model;
+
+/// &lt;summary&gt;Bir kullanıcıya giden bildirim: &quot;X gönderini beğendi&quot; gibi.&lt;/summary&gt;
+public class Notification
+{
+    public int Id { get; set; }
+    public string RecipientId { get; set; } = &quot;&quot;;
+    public ApplicationUser Recipient { get; set; } = null!;
+    public string ActorId { get; set; } = &quot;&quot;;
+    public ApplicationUser Actor { get; set; } = null!;
+    public NotificationType Type { get; set; }
+    public int? PostId { get; set; }
+    public Post? Post { get; set; }
+    public bool IsRead { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}</pre>
+        <p class="mb-1 mt-3">İki kullanıcı arasındaki özel mesaj. ReadAt boşsa okunmamıştır.</p>
+<pre class="kod bgc-lbrown"><b>Model/Entities/Message.cs</b>
+namespace Kivilcim.Model;
+
+/// &lt;summary&gt;İki kullanıcı arasındaki özel mesaj.&lt;/summary&gt;
+public class Message
+{
+    public int Id { get; set; }
+    public string SenderId { get; set; } = &quot;&quot;;
+    public ApplicationUser Sender { get; set; } = null!;
+    public string RecipientId { get; set; } = &quot;&quot;;
+    public ApplicationUser Recipient { get; set; } = null!;
+    public string Body { get; set; } = &quot;&quot;;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? ReadAt { get; set; }
+}</pre>
+<div class="guncel"><b>Güncel not:</b> EF Core 5 ve sonrası ara tablo sınıfı yazmadan da çoka-çok ilişkiyi kurabilir. Burada <i>PostTag</i> ve <i>Like</i>
+            bilerek ayrı sınıf yapıldı: Like'ın <i>CreatedAt</i> gibi kendi alanı var ve sorgularda ara tabloya doğrudan erişmek gerekiyor.</div>
+        <p>Model katmanının proje dosyası:</p>
+<pre class="kod bgc-lgreen"><b>Model/Kivilcim.Model.csproj</b>
+&lt;Project Sdk=&quot;Microsoft.NET.Sdk&quot;&gt;
+
+  &lt;PropertyGroup&gt;
+    &lt;TargetFramework&gt;net8.0&lt;/TargetFramework&gt;
+    &lt;Nullable&gt;enable&lt;/Nullable&gt;
+    &lt;ImplicitUsings&gt;enable&lt;/ImplicitUsings&gt;
+    &lt;RootNamespace&gt;Kivilcim.Model&lt;/RootNamespace&gt;
+  &lt;/PropertyGroup&gt;
+
+  &lt;ItemGroup&gt;
+    &lt;PackageReference Include=&quot;Microsoft.AspNetCore.Identity.EntityFrameworkCore&quot; Version=&quot;8.0.34&quot; /&gt;
+  &lt;/ItemGroup&gt;
+
+  &lt;ItemGroup&gt;
+    &lt;ProjectReference Include=&quot;..\Core\Kivilcim.Core.csproj&quot; /&gt;
+  &lt;/ItemGroup&gt;
+
+&lt;/Project&gt;</pre>
+
+        <a class="daralt" data-bs-toggle="collapse" href="#bolum2" role="button" aria-controls="bolum2">- Daralt</a>
+    </div>
+
+    <br /><hr class="new2" /><br />
+
+    <h3><a data-bs-toggle="collapse" href="#bolum3" role="button" aria-expanded="false" aria-controls="bolum3">3. Dal Katmanı - Veritabanı Oluşumu <small>(Context - Fluent API - Migration)</small></a></h3>
+    <div class="collapse bolum" id="bolum3">
+
+        <p>
+            Bu aşamada veritabanı <b>context</b>'i oluşturulur, modeller tanıtılır, aralarındaki ilişki <b>Fluent API</b> ile anlatılır.
+            <b>Migration</b> ile modeller veritabanına tablo olarak eklenir.<hr />
+            Veritabanı işleri Dal katmanındadır. Dal'a NuGet ile şu paketler eklendi: <i>EF Core SqlServer</i>, <i>EF Core Sqlite</i> (testler için),
+            <i>Identity.EntityFrameworkCore</i>, <i>Identity.UI</i>. Web katmanına ise migration komutları için <i>EF Core Tools</i> eklendi.<br />
+            Dal/Data klasöründe <b>ApplicationDbContext</b> sınıfı var. <i>IdentityDbContext&lt;ApplicationUser&gt;</i>'tan kalıtım alır;
+            böylece üyelik tabloları (AspNetUsers, AspNetRoles...) da aynı veritabanında oluşur.
+        </p>
+<pre class="kod bgc-lgreen"><b>Dal/Kivilcim.Dal.csproj</b>
+&lt;Project Sdk=&quot;Microsoft.NET.Sdk&quot;&gt;
+
+  &lt;PropertyGroup&gt;
+    &lt;TargetFramework&gt;net8.0&lt;/TargetFramework&gt;
+    &lt;Nullable&gt;enable&lt;/Nullable&gt;
+    &lt;ImplicitUsings&gt;enable&lt;/ImplicitUsings&gt;
+    &lt;RootNamespace&gt;Kivilcim.Dal&lt;/RootNamespace&gt;
+  &lt;/PropertyGroup&gt;
+
+  &lt;ItemGroup&gt;
+    &lt;PackageReference Include=&quot;Microsoft.EntityFrameworkCore.SqlServer&quot; Version=&quot;8.0.34&quot; /&gt;
+    &lt;PackageReference Include=&quot;Microsoft.EntityFrameworkCore.Sqlite&quot; Version=&quot;8.0.34&quot; /&gt;
+    &lt;PackageReference Include=&quot;Microsoft.AspNetCore.Identity.EntityFrameworkCore&quot; Version=&quot;8.0.34&quot; /&gt;
+    &lt;PackageReference Include=&quot;Microsoft.AspNetCore.Identity.UI&quot; Version=&quot;8.0.34&quot; /&gt;
+    &lt;PackageReference Include=&quot;Microsoft.Extensions.Options&quot; Version=&quot;8.0.2&quot; /&gt;
+    &lt;PackageReference Include=&quot;Microsoft.Extensions.DependencyInjection.Abstractions&quot; Version=&quot;8.0.2&quot; /&gt;
+  &lt;/ItemGroup&gt;
+
+  &lt;ItemGroup&gt;
+    &lt;ProjectReference Include=&quot;..\Core\Kivilcim.Core.csproj&quot; /&gt;
+    &lt;ProjectReference Include=&quot;..\Model\Kivilcim.Model.csproj&quot; /&gt;
+    &lt;ProjectReference Include=&quot;..\Bll\Kivilcim.Bll.csproj&quot; /&gt;
+  &lt;/ItemGroup&gt;
+
+&lt;/Project&gt;</pre>
+
+        <h4 class="baslik-koyu">Context</h4>
+<pre class="kod bgc-lblue"><b>Dal/Data/ApplicationDbContext.cs</b>
+namespace Kivilcim.Dal.Data;
+
+public class ApplicationDbContext : IdentityDbContext&lt;ApplicationUser&gt;
+{
+    public ApplicationDbContext(DbContextOptions&lt;ApplicationDbContext&gt; options) : base(options)
+    {
+    }
+
+    public DbSet&lt;Post&gt; Posts =&gt; Set&lt;Post&gt;();
+    public DbSet&lt;Tag&gt; Tags =&gt; Set&lt;Tag&gt;();
+    public DbSet&lt;PostTag&gt; PostTags =&gt; Set&lt;PostTag&gt;();
+    public DbSet&lt;PostImage&gt; PostImages =&gt; Set&lt;PostImage&gt;();
+    public DbSet&lt;Like&gt; Likes =&gt; Set&lt;Like&gt;();
+    public DbSet&lt;Follow&gt; Follows =&gt; Set&lt;Follow&gt;();
+    public DbSet&lt;Reply&gt; Replies =&gt; Set&lt;Reply&gt;();
+    public DbSet&lt;HiddenTag&gt; HiddenTags =&gt; Set&lt;HiddenTag&gt;();
+    public DbSet&lt;Notification&gt; Notifications =&gt; Set&lt;Notification&gt;();
+    public DbSet&lt;Message&gt; Messages =&gt; Set&lt;Message&gt;();
+    ...
+}</pre>
+
+        <p>
+            Bağlantı cümlesi koda yazılmaz (OnConfiguring kullanılmaz). Constructor'a gelen <i>DbContextOptions</i>, base sınıfa gönderilir;
+            asıl ayar <i>Dal/DependencyInjection.cs</i> içindeki <i>AddDbContext</i> ile yapılır, bağlantı cümlesi <i>appsettings.json</i>'dan okunur.
+        </p>
+<pre class="kod bgc-lyellow"><b>Web/appsettings.json</b>
+{
+  &quot;ConnectionStrings&quot;: {
+    &quot;DefaultConnection&quot;: &quot;Server=(localdb)\\mssqllocaldb;Database=Kivilcim;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True&quot;
+  }
+  ...
+}</pre>
+<div class="guncel"><b>Güncel not:</b> 
+            <i>(localdb)\mssqllocaldb</i>, Visual Studio ile gelen küçük SQL Server'dır; ayrıca kurulum gerekmez.
+            Gerçek bir sunucuda şifreli bağlantı cümlesi appsettings.json'a yazılmaz: geliştirmede <i>User Secrets</i>
+            (<i>dotnet user-secrets set "ConnectionStrings:DefaultConnection" "..."</i>), sunucuda ortam değişkeni
+            (<i>ConnectionStrings__DefaultConnection</i>) kullanılır. Docker'da docker-compose bunu ortam değişkeniyle verir.</div>
+
+        <br />
+        <h4 class="baslik-koyu">Fluent API</h4>
+        <p>Fluent API ile uzunluk sınırları, benzersiz indeksler, birleşik anahtarlar ve silme davranışları belirtilir. Silme davranışları:</p>
+        <ul>
+            <li><b>Cascade:</b> Ana kayıt silinince bağlı kayıtlar da silinir (gönderi silinince resimleri, beğenileri, yanıtları).</li>
+            <li><b>Restrict / NoAction:</b> Bağlı kayıt varken ana kayıt silinemez; temizliği kod yapar.</li>
+            <li><b>SetNull:</b> Bağlı kayıttaki yabancı anahtar NULL yapılır.</li>
+        </ul>
+<pre class="kod bgc-lpurple"><b>ApplicationDbContext.OnModelCreating (bir kısmı)</b>
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+        builder.Entity&lt;ApplicationUser&gt;(e =&gt;
+        {
+            e.Property(u =&gt; u.BlogName).HasMaxLength(32);
+            e.HasIndex(u =&gt; u.BlogName).IsUnique();
+            e.Property(u =&gt; u.DisplayName).HasMaxLength(64);
+            e.Property(u =&gt; u.Bio).HasMaxLength(500);
+            e.Property(u =&gt; u.AvatarPath).HasMaxLength(300);
+        });
+
+        // SQL Server aynı tabloya birden fazla cascade yolu kabul etmez.
+        // Kullanıcı silinirken beğeni, yanıt, takip, mesaj ve bildirimler SaveChangesAsync içinde elle temizlenir.
+        builder.Entity&lt;Post&gt;(e =&gt;
+        {
+            e.Property(p =&gt; p.Title).HasMaxLength(200);
+            e.Property(p =&gt; p.VideoPath).HasMaxLength(300);
+            e.Property(p =&gt; p.LinkUrl).HasMaxLength(2000);
+            e.HasIndex(p =&gt; p.CreatedAt);
+            e.HasOne(p =&gt; p.Author).WithMany(u =&gt; u.Posts)
+                .HasForeignKey(p =&gt; p.AuthorId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(p =&gt; p.ReblogOf).WithMany(p =&gt; p.Reblogs)
+                .HasForeignKey(p =&gt; p.ReblogOfId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        builder.Entity&lt;PostImage&gt;(e =&gt;
+        {
+            e.Property(i =&gt; i.Url).HasMaxLength(2000);
+            e.HasIndex(i =&gt; new { i.PostId, i.SortOrder });
+            e.HasOne(i =&gt; i.Post).WithMany(p =&gt; p.Images)
+                .HasForeignKey(i =&gt; i.PostId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity&lt;Tag&gt;(e =&gt;
+        {
+            e.Property(t =&gt; t.Name).HasMaxLength(TagParser.MaxTagLength);
+            e.HasIndex(t =&gt; t.Name).IsUnique();
+        });
+
+        builder.Entity&lt;PostTag&gt;(e =&gt;
+        {
+            e.HasKey(pt =&gt; new { pt.PostId, pt.TagId });
+            e.HasOne(pt =&gt; pt.Post).WithMany(p =&gt; p.PostTags).HasForeignKey(pt =&gt; pt.PostId);
+            e.HasOne(pt =&gt; pt.Tag).WithMany(t =&gt; t.PostTags).HasForeignKey(pt =&gt; pt.TagId);
+        });
+
+        builder.Entity&lt;Like&gt;(e =&gt;
+        {
+            e.HasKey(l =&gt; new { l.UserId, l.PostId });
+            e.HasOne(l =&gt; l.Post).WithMany(p =&gt; p.Likes)
+                .HasForeignKey(l =&gt; l.PostId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(l =&gt; l.User).WithMany()
+                .HasForeignKey(l =&gt; l.UserId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        builder.Entity&lt;Follow&gt;(e =&gt;
+        {
+            e.HasKey(f =&gt; new { f.FollowerId, f.FolloweeId });
+            e.HasOne(f =&gt; f.Follower).WithMany(u =&gt; u.Following)
+                .HasForeignKey(f =&gt; f.FollowerId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne(f =&gt; f.Followee).WithMany(u =&gt; u.Followers)
+                .HasForeignKey(f =&gt; f.FolloweeId).OnDelete(DeleteBehavior.NoAction);
+        });
+        ...
+    }</pre>
+<div class="guncel"><b>Güncel not:</b> 
+            SQL Server, bir tabloya birden fazla yoldan cascade silme gelmesine izin vermez (ör. kullanıcı silinince hem gönderisi üzerinden
+            hem doğrudan beğenileri). Bu yüzden Like.User, Follow, Reply.User gibi ilişkiler <i>NoAction</i> yapıldı; kullanıcı silinirken
+            bu kayıtlar <i>SaveChangesAsync</i> içinde elle temizlenir. Aynı yerde yeni kullanıcıya otomatik blog adı da üretilir.</div>
+
+        <h4 class="baslik-koyu">Migration</h4>
+        <p>
+            Visual Studio &rarr; Araçlar &rarr; NuGet Paket Yöneticisi &rarr; <b>Package Manager Console</b> açılır.<br />
+            Başlangıç projesi <b>Kivilcim.Web</b>, Varsayılan proje (Default project) <b>Kivilcim.Dal</b> seçilir. Sonra:
+        </p>
+<pre class="kod "><b>Package Manager Console</b>
+Add-Migration YeniAciklama -Project Kivilcim.Dal -StartupProject Kivilcim.Web -OutputDir Data/Migrations
+Update-Database -Project Kivilcim.Dal -StartupProject Kivilcim.Web -Verbose</pre>
+
+        <p>Komut satırından (dotnet-ef aracı ile, Kivilcim/src klasöründe):</p>
+<pre class="kod "><b>Terminal</b>
+dotnet tool install --global dotnet-ef --version 8.0.34
+dotnet ef migrations add YeniAciklama --project Dal --startup-project Web --output-dir Data/Migrations
+dotnet ef database update --project Dal --startup-project Web</pre>
+
+        <p>Projedeki migration'lar (sırasıyla):</p>
+        <ul>
+            <li><b>InitialCreate</b> - kullanıcılar, gönderiler, etiketler, beğeniler, takipler, yanıtlar, gizli etiketler</li>
+            <li><b>NotificationsMessagesVideo</b> - bildirimler, mesajlar, video gönderisi</li>
+            <li><b>PostImagesGallery</b> - 30 resimlik galeri için PostImages tablosu</li>
+        </ul>
+<div class="guncel"><b>Güncel not:</b> PostImagesGallery migration'ını EF otomatik üretince önce eski <i>ImagePath</i> sütununu silip sonra yeni tabloyu oluşturuyordu;
+            bu, eski resimlerin kaybolması demekti. Migration elle düzenlendi: önce eski resimler <i>INSERT ... SELECT</i> ile PostImages'a kopyalanıyor,
+            sonra sütun siliniyor. Down metodu da tersini yapıyor.</div>
+
+        <p class="mb-1"><a data-bs-toggle="collapse" href="#alt1" role="button" aria-expanded="false" aria-controls="alt1"><b>Visual Studio'da F5'e basınca veritabanı nasıl oluşuyor?</b></a></p>
+        <div class="collapse" id="alt1">
+
+            <p>
+                Program.cs, uygulama açılırken <i>Database.MigrateAsync()</i> çağırır. Veritabanı yoksa LocalDB'de <b>Kivilcim</b> adıyla oluşturulur,
+                eksik migration'lar uygulanır. Geliştirme ortamında (Development) ayrıca 3 demo kullanıcı ve örnek gönderiler eklenir.
+                Yani Package Manager Console'a hiç girmeden F5 yeterlidir.
+            </p>
+<pre class="kod "><b>Web/Program.cs</b>
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService&lt;ApplicationDbContext&gt;();
+    // Veritabanı yoksa oluşturulur (LocalDB dahil); migration&#x27;lar her açılışta uygulanır.
+    if (useSqlite)
+        await db.Database.EnsureCreatedAsync();
+    else
+        await db.Database.MigrateAsync();
+
+    if (app.Environment.IsDevelopment() || app.Configuration.GetValue&lt;bool&gt;(&quot;Database:SeedDemoData&quot;))
+    {
+        await SeedData.EnsureSeededAsync(scope.ServiceProvider);
+    }
+}</pre>
+
+            <p>Demo kullanıcılar (şifre hepsi için <b>Demo1234</b>): ayse@@ornek.com, mehmet@@ornek.com, zeynep@@ornek.com</p>
+
+        </div>
+
+        <p class="mb-1"><a data-bs-toggle="collapse" href="#alt2" role="button" aria-expanded="false" aria-controls="alt2"><b>Yeni bir tablo eklemek istersem?</b></a></p>
+        <div class="collapse" id="alt2">
+
+            <h5>
+                1) Model/Entities içinde yeni sınıf dosyası oluşturun.<br />
+                2) ApplicationDbContext'e <i>DbSet</i> ve gerekirse Fluent API ayarı ekleyin.<br />
+                3) Add-Migration ile yeni migration üretin.<br />
+                4) F5'e basın; Program.cs migration'ı kendisi uygular (ya da Update-Database).
+            </h5>
+
+        </div>
+
+        <a class="daralt" data-bs-toggle="collapse" href="#bolum3" role="button" aria-controls="bolum3">- Daralt</a>
+    </div>
+
+    <br /><hr class="new2" /><br />
+
+    <h3><a data-bs-toggle="collapse" href="#bolum4" role="button" aria-expanded="false" aria-controls="bolum4">4. Core Katmanı <small>(Arayüzler ve ortak tipler)</small></a></h3>
+    <div class="collapse bolum" id="bolum4">
+
+        <p>
+            Core, en içteki katmandır. <b>Hiçbir projeye ve hiçbir NuGet paketine bağımlı değildir</b>. Yalnızca sözleşmeleri (interface) ve
+            ortak küçük tipleri tutar. Diğer tüm katmanlar Core'u görür.<br />
+            <b>Abstractions</b> klasöründe arayüzler, <b>Results</b> klasöründe işlem sonucu, <b>Realtime</b> klasöründe canlı grup adları vardır.
+        </p>
+        <h4><b>IRepository ve IUnitOfWork</b></h4>
+        <p>Her tablo için ayrı ayrı repository arayüzü yazmak yerine tek bir <b>generic</b> arayüz kullanılır: <i>IRepository&lt;T&gt;</i>.</p>
+<pre class="kod bgc-lblue"><b>Core/Abstractions/IRepository.cs</b>
+namespace Kivilcim.Core.Abstractions;
+
+/// &lt;summary&gt;Bir varlık türü için veri erişimi. Sorgular &lt;see cref=&quot;IQueryable{T}&quot;/&gt; olarak döner; çalıştırma &lt;see cref=&quot;IQueryExecutor&quot;/&gt; ile yapılır.&lt;/summary&gt;
+public interface IRepository&lt;T&gt; where T : class
+{
+    IQueryable&lt;T&gt; Query();
+
+    ValueTask&lt;T?&gt; GetByIdAsync(params object[] keyValues);
+
+    Task AddAsync(T entity, CancellationToken ct = default);
+
+    void Remove(T entity);
+
+    void RemoveRange(IEnumerable&lt;T&gt; entities);
+}
+
+/// &lt;summary&gt;
+/// Unit of Work: tüm repository&#x27;ler aynı bağlamı paylaşır, değişiklikler &lt;see cref=&quot;SaveChangesAsync&quot;/&gt; ile tek işlemde kaydedilir.
+/// &lt;/summary&gt;
+public interface IUnitOfWork
+{
+    IRepository&lt;T&gt; Repository&lt;T&gt;() where T : class;
+
+    Task&lt;int&gt; SaveChangesAsync(CancellationToken ct = default);
+}</pre>
+
+        <h4><b>IQueryExecutor</b></h4>
+        <p>
+            Bll, sorguyu <i>IQueryable</i> olarak kurar ama çalıştırmak için EF Core'un <i>ToListAsync</i> metoduna ihtiyaç duyar.
+            Bll EF'yi tanımasın diye bu iş bir arayüze verildi; EF uygulaması Dal'dadır.
+        </p>
+<pre class="kod bgc-lyellow"><b>Core/Abstractions/IQueryExecutor.cs</b>
+namespace Kivilcim.Core.Abstractions;
+
+/// &lt;summary&gt;
+/// Sorguları asenkron çalıştırır. Bll katmanı EF Core&#x27;a bağımlı olmadan asenkron sorgu yapabilsin diye vardır (Dependency Inversion).
+/// &lt;/summary&gt;
+public interface IQueryExecutor
+{
+    Task&lt;List&lt;T&gt;&gt; ToListAsync&lt;T&gt;(IQueryable&lt;T&gt; query, CancellationToken ct = default);
+
+    Task&lt;T?&gt; FirstOrDefaultAsync&lt;T&gt;(IQueryable&lt;T&gt; query, CancellationToken ct = default);
+
+    Task&lt;bool&gt; AnyAsync&lt;T&gt;(IQueryable&lt;T&gt; query, CancellationToken ct = default);
+
+    Task&lt;int&gt; CountAsync&lt;T&gt;(IQueryable&lt;T&gt; query, CancellationToken ct = default);
+}</pre>
+
+        <h4><b>IFileStorage ve IRealtimeNotifier</b></h4>
+        <p>Dosya kaydetme (resim, video) ve canlı bildirim gönderme de arayüzdür. Uygulamaları: LocalFileStorage (Dal), SignalRRealtimeNotifier (Web).</p>
+<pre class="kod bgc-lgreen"><b>Core/Abstractions/IFileStorage.cs</b>
+namespace Kivilcim.Core.Abstractions;
+
+/// &lt;summary&gt;Yüklenen dosyaların saklandığı yer (disk, bulut vb.). Uygulama bunun nasıl yapıldığını bilmez.&lt;/summary&gt;
+public interface IFileStorage
+{
+    /// &lt;summary&gt;Dosyayı kaydeder ve genel yolunu döner, örn. &quot;/uploads/posts/abc.png&quot;.&lt;/summary&gt;
+    Task&lt;string&gt; SaveAsync(Stream content, string folder, string extension, CancellationToken ct = default);
+
+    /// &lt;summary&gt;Genel yoldaki dosyayı siler. Yol boşsa ya da uygulama dışıysa hiçbir şey yapmaz.&lt;/summary&gt;
+    void Delete(string? publicPath);
+}</pre>
+<pre class="kod bgc-lorange"><b>Core/Abstractions/IRealtimeNotifier.cs</b>
+namespace Kivilcim.Core.Abstractions;
+
+/// &lt;summary&gt;Bağlı tarayıcılara anlık mesaj gönderir. Gerçekleme (SignalR) sunum katmanındadır.&lt;/summary&gt;
+public interface IRealtimeNotifier
+{
+    Task SendToUserAsync(string userId, string method, object payload, CancellationToken ct = default);
+
+    Task SendToGroupAsync(string group, string method, object payload, CancellationToken ct = default);
+}</pre>
+
+        <h4><b>Result</b></h4>
+        <p>
+            Servisler hata durumunda istisna (exception) fırlatmak yerine <b>Result</b> döner. Controller hatayı forma yazar.
+            Alan adı "NotFound" ise 404, "Forbidden" ise 403 döner (ör. başkasının gönderisini düzenlemeye çalışmak).
+        </p>
+<pre class="kod bgc-lred"><b>Core/Results/Result.cs</b>
+namespace Kivilcim.Core.Results;
+
+/// &lt;summary&gt;Bir doğrulama ya da işlem hatası. Field boşsa genel hatadır.&lt;/summary&gt;
+public sealed record ValidationError(string Field, string Message);
+
+/// &lt;summary&gt;İşlem sonucu: başarılı ya da hata listesi. İstisna yerine kullanılır.&lt;/summary&gt;
+public class Result
+{
+    protected Result(IEnumerable&lt;ValidationError&gt;? errors)
+    {
+        Errors = errors?.ToList() ?? new List&lt;ValidationError&gt;();
+    }
+
+    public IReadOnlyList&lt;ValidationError&gt; Errors { get; }
+
+    public bool Succeeded =&gt; Errors.Count == 0;
+
+    public string FirstError =&gt; Errors.Count &gt; 0 ? Errors[0].Message : string.Empty;
+
+    public static Result Success() =&gt; new(null);
+
+    public static Result Failure(string message) =&gt; new(new[] { new ValidationError(string.Empty, message) });
+
+    public static Result Failure(IEnumerable&lt;ValidationError&gt; errors) =&gt; new(errors);
+
+    public static Result&lt;T&gt; Success&lt;T&gt;(T value) =&gt; new(value, null);
+
+    public static Result&lt;T&gt; Failure&lt;T&gt;(string message) =&gt; new(default, new[] { new ValidationError(string.Empty, message) });
+
+    public static Result&lt;T&gt; Failure&lt;T&gt;(IEnumerable&lt;ValidationError&gt; errors) =&gt; new(default, errors);
+}
+
+/// &lt;summary&gt;Değer taşıyan işlem sonucu.&lt;/summary&gt;
+public sealed class Result&lt;T&gt; : Result
+{
+    internal Result(T? value, IEnumerable&lt;ValidationError&gt;? errors) : base(errors)
+    {
+        Value = value;
+    }
+
+    public T? Value { get; }
+}</pre>
+<div class="guncel"><b>Güncel not:</b> Core'un proje dosyasında hiç PackageReference yoktur. Önceki tek projeli sürümde böyle bir ayrım yoktu;
+            controller'lar doğrudan DbContext kullanıyordu.</div>
+
+        <a class="daralt" data-bs-toggle="collapse" href="#bolum4" role="button" aria-controls="bolum4">- Daralt</a>
+    </div>
+
+    <br /><hr class="new2" /><br />
+
+    <h3><a data-bs-toggle="collapse" href="#bolum5" role="button" aria-expanded="false" aria-controls="bolum5">5. Dal Katmanı - Repository ve Unit of Work</a></h3>
+    <div class="collapse bolum" id="bolum5">
+
+        <p>
+            Dal katmanı, Core'daki arayüzlerin <b>EF Core ile çalışan somut sınıflarını</b> içerir.<br />
+            <b>Repository&lt;T&gt;</b> her tablo için çalışır: <i>uow.Repository&lt;Post&gt;()</i>, <i>uow.Repository&lt;Like&gt;()</i> gibi.
+        </p>
+<pre class="kod bgc-lblue"><b>Dal/Repositories/Repository.cs</b>
+using Kivilcim.Core.Abstractions;
+using Kivilcim.Dal.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace Kivilcim.Dal.Repositories;
+
+/// &lt;summary&gt;EF Core üzerinde genel repository. Sorgular IQueryable döner; çalıştırma IQueryExecutor&#x27;a bırakılır.&lt;/summary&gt;
+public sealed class Repository&lt;T&gt; : IRepository&lt;T&gt; where T : class
+{
+    private readonly DbSet&lt;T&gt; _set;
+
+    public Repository(ApplicationDbContext db)
+    {
+        _set = db.Set&lt;T&gt;();
+    }
+
+    public IQueryable&lt;T&gt; Query() =&gt; _set.AsQueryable();
+
+    public ValueTask&lt;T?&gt; GetByIdAsync(params object[] keyValues) =&gt; _set.FindAsync(keyValues);
+
+    public Task AddAsync(T entity, CancellationToken ct = default) =&gt; _set.AddAsync(entity, ct).AsTask();
+
+    public void Remove(T entity) =&gt; _set.Remove(entity);
+
+    public void RemoveRange(IEnumerable&lt;T&gt; entities) =&gt; _set.RemoveRange(entities);
+}</pre>
+
+        <h5>
+            Dikkat: Repository içinde hiç <i>SaveChanges</i> yok. Ekleme, silme yalnızca hafızada (context'te) yapılır.<br />
+            Birden fazla tablo değiştiğinde (ör. gönderi + etiketleri + resimleri) hepsi <b>tek seferde</b> kaydedilir.
+            Bunu sağlayan Unit of Work'tür.
+        </h5>
+        <h4 class="baslik-koyu">Unit of Work</h4>
+        <p>
+            Unit of Work, bir istek boyunca yapılan tüm değişiklikleri izler ve sonunda <i>SaveChangesAsync</i> ile tek bir işlemde (transaction) kaydeder.
+            Biri başarısız olursa hiçbiri kaydedilmez. Tüm repository'ler aynı DbContext'i paylaşır.
+        </p>
+<pre class="kod bgc-lyellow"><b>Dal/Repositories/UnitOfWork.cs</b>
+using Kivilcim.Core.Abstractions;
+using Kivilcim.Dal.Data;
+
+namespace Kivilcim.Dal.Repositories;
+
+/// &lt;summary&gt;
+/// Unit of Work: aynı DbContext&#x27;i paylaşan repository&#x27;leri tutar. Bir istek içinde
+/// yapılan tüm değişiklikler &lt;see cref=&quot;SaveChangesAsync&quot;/&gt; çağrısıyla birlikte kaydedilir.
+/// &lt;/summary&gt;
+public sealed class UnitOfWork : IUnitOfWork
+{
+    private readonly ApplicationDbContext _db;
+    private readonly Dictionary&lt;Type, object&gt; _repositories = new();
+
+    public UnitOfWork(ApplicationDbContext db)
+    {
+        _db = db;
+    }
+
+    public IRepository&lt;T&gt; Repository&lt;T&gt;() where T : class
+    {
+        if (!_repositories.TryGetValue(typeof(T), out var repo))
+        {
+            repo = new Repository&lt;T&gt;(_db);
+            _repositories[typeof(T)] = repo;
+        }
+        return (IRepository&lt;T&gt;)repo;
+    }
+
+    public Task&lt;int&gt; SaveChangesAsync(CancellationToken ct = default) =&gt; _db.SaveChangesAsync(ct);
+}</pre>
+
+        <p>
+            <b>Analiz</b><br />
+            <i>Dictionary&lt;Type, object&gt;</i>: Aynı istekte <i>Repository&lt;Post&gt;()</i> iki kez istenirse ikinci seferde yeni nesne yaratılmaz, saklanan verilir.<br />
+            <i>TryGetValue</i>: Sözlükte varsa onu al, yoksa oluştur ve sakla.<br />
+            <i>=&gt;</i> (lambda gövdesi): tek satırlık metot; <i>{ return ...; }</i> yazmanın kısa yoludur.<br />
+            <i>sealed</i>: Bu sınıftan kalıtım alınamaz.<br />
+            <i>private readonly</i>: Alan yalnızca constructor'da atanır, sonra değişmez.
+        </p>
+<pre class="kod bgc-lgreen"><b>Dal/Repositories/EfQueryExecutor.cs</b>
+using Kivilcim.Core.Abstractions;
+using Microsoft.EntityFrameworkCore;
+
+namespace Kivilcim.Dal.Repositories;
+
+/// &lt;summary&gt;Asenkron sorgu çalıştırıcısının EF Core gerçeklemesi.&lt;/summary&gt;
+public sealed class EfQueryExecutor : IQueryExecutor
+{
+    public Task&lt;List&lt;T&gt;&gt; ToListAsync&lt;T&gt;(IQueryable&lt;T&gt; query, CancellationToken ct = default) =&gt;
+        query.ToListAsync(ct);
+
+    public Task&lt;T?&gt; FirstOrDefaultAsync&lt;T&gt;(IQueryable&lt;T&gt; query, CancellationToken ct = default) =&gt;
+        query.FirstOrDefaultAsync(ct);
+
+    public Task&lt;bool&gt; AnyAsync&lt;T&gt;(IQueryable&lt;T&gt; query, CancellationToken ct = default) =&gt;
+        query.AnyAsync(ct);
+
+    public Task&lt;int&gt; CountAsync&lt;T&gt;(IQueryable&lt;T&gt; query, CancellationToken ct = default) =&gt;
+        query.CountAsync(ct);
+}</pre>
+
+        <h4 class="baslik-koyu">Dal kayıtları</h4>
+        <p>Dal kendi servislerini kendisi kaydeder. Web yalnızca <i>builder.Services.AddDal(...)</i> çağırır.</p>
+<pre class="kod bgc-lpurple"><b>Dal/DependencyInjection.cs</b>
+using Kivilcim.Core.Abstractions;
+using Kivilcim.Dal.Data;
+using Kivilcim.Dal.Email;
+using Kivilcim.Dal.Identity;
+using Kivilcim.Dal.Repositories;
+using Kivilcim.Dal.Storage;
+using Kivilcim.Model;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.UI.Services;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Kivilcim.Dal;
+
+public static class DependencyInjection
+{
+    /// &lt;summary&gt;Veritabanı, Identity, Unit of Work, dosya saklama ve e-posta altyapısını kaydeder.&lt;/summary&gt;
+    public static IServiceCollection AddDal(this IServiceCollection services, string connectionString, bool useSqlite)
+    {
+        services.AddDbContext&lt;ApplicationDbContext&gt;(options =&gt;
+        {
+            if (useSqlite)
+                options.UseSqlite(connectionString, o =&gt; o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery));
+            else
+                options.UseSqlServer(connectionString, o =&gt; o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery));
+        });
+
+        services.AddDefaultIdentity&lt;ApplicationUser&gt;(options =&gt;
+            {
+                options.SignIn.RequireConfirmedAccount = false;
+                options.User.RequireUniqueEmail = true;
+                options.Password.RequireNonAlphanumeric = false;
+            })
+            .AddErrorDescriber&lt;TurkishIdentityErrorDescriber&gt;()
+            .AddEntityFrameworkStores&lt;ApplicationDbContext&gt;();
+
+        services.AddScoped&lt;IUnitOfWork, UnitOfWork&gt;();
+        services.AddScoped&lt;IQueryExecutor, EfQueryExecutor&gt;();
+        services.AddOptions&lt;StorageOptions&gt;();
+        services.AddSingleton&lt;IFileStorage, LocalFileStorage&gt;();
+        services.AddOptions&lt;EmailOptions&gt;();
+        services.AddTransient&lt;IEmailSender, SmtpEmailSender&gt;();
+        return services;
+    }
+}</pre>
+<div class="guncel"><b>Güncel not:</b> Örnek aldığımız eski projelerde UnitOfWork, servisleri <i>new CategoryService(new CategoryRepository(context))</i> ile
+            kendisi oluşturuyordu. Bu, SOLID'deki D'ye aykırıdır. Kıvılcım'da UnitOfWork yalnızca repository verir; servisler
+            constructor'dan IUnitOfWork alır ve DI ile bağlanır.</div>
+
+        <p class="mb-1"><a data-bs-toggle="collapse" href="#alt3" role="button" aria-expanded="false" aria-controls="alt3"><b>Dal'daki diğer klasörler</b></a></p>
+        <div class="collapse" id="alt3">
+
+            <p>
+                <b>Storage/LocalFileStorage.cs:</b> Yüklenen resim ve videoları <i>wwwroot/uploads/{klasör}/{guid}{uzantı}</i> olarak kaydeder.
+                Silerken yalnızca uploads klasörünün içindeki dosyaları siler (güvenlik).<br />
+                <b>Email/SmtpEmailSender.cs:</b> SMTP ayarı varsa gerçek e-posta, yoksa <i>App_Data/mail</i> klasörüne .eml dosyası yazar (şifremi unuttum testi için).<br />
+                <b>Identity/TurkishIdentityErrorDescriber.cs:</b> "Şifre en az 6 karakter olmalı" gibi Identity hatalarını Türkçe yapar.<br />
+                <b>Data/SeedData.cs:</b> Demo kullanıcıları ve gönderileri ekler.
+            </p>
+
+        </div>
+
+        <a class="daralt" data-bs-toggle="collapse" href="#bolum5" role="button" aria-controls="bolum5">- Daralt</a>
+    </div>
+
+    <br /><hr class="new2" /><br />
+
+    <h3><a data-bs-toggle="collapse" href="#bolum6" role="button" aria-expanded="false" aria-controls="bolum6">6. Bll Katmanı <small>(Servisler ve iş kuralları)</small></a></h3>
+    <div class="collapse bolum" id="bolum6">
+
+        <p>
+            Bll (Business Logic Layer) iş kurallarının katmanıdır. Dal'daki temel işlemler burada anlamlı işlere dönüşür:
+            "gönderi oluştur", "beğen", "takip et", "mesaj gönder".<br />
+            Kullanıcı (controller), yalnızca Bll'deki servis arayüzlerini kullanır. Bll; Dal'ı, EF Core'u ve SignalR'ı tanımaz.
+        </p>
+        <table class="table table-sm table-bordered bg-white">
+            <thead class="table-light"><tr><th>Klasör</th><th>İçerik</th></tr></thead>
+            <tbody>
+                <tr><td>Abstractions</td><td>IPostService, IPostQueryService, IBlogService, IMessageService, INotificationService, IProfileService, IInboxService</td></tr>
+                <tr><td>Services</td><td>Bu arayüzlerin uygulamaları</td></tr>
+                <tr><td>Dtos</td><td>View'a giden veri (PostCardViewModel...) ve servise gelen komutlar (CreatePostCommand, EditPostCommand)</td></tr>
+                <tr><td>Rules</td><td>PostRules: en fazla 30 resim, resim 5 MB, video 50 MB, metin 10.000 karakter...</td></tr>
+                <tr><td>Media</td><td>MediaValidator: dosyanın uzantısı ve <b>gerçek içeriği</b> (dosya imzası) kontrol edilir; .jpg diye yüklenen .exe reddedilir</td></tr>
+                <tr><td>Utilities</td><td>TagParser (etiket ayıklama), BlogNames (blog adı üretme), NotificationTexts</td></tr>
+            </tbody>
+        </table>
+        <b>Abstract (arayüz)</b>
+<pre class="kod bgc-lblue"><b>Bll/Abstractions/IPostService.cs</b>
+using Kivilcim.Bll.Dtos;
+using Kivilcim.Core.Results;
+
+namespace Kivilcim.Bll.Abstractions;
+
+/// &lt;summary&gt;Gönderi oluşturma, düzenleme, silme ve etkileşimler (yazma tarafı).&lt;/summary&gt;
+public interface IPostService
+{
+    Task&lt;Result&lt;int&gt;&gt; CreateAsync(string me, CreatePostCommand command, CancellationToken ct = default);
+
+    Task&lt;Result&gt; UpdateAsync(string me, int postId, EditPostCommand command, CancellationToken ct = default);
+
+    Task&lt;Result&gt; DeleteAsync(string me, int postId, CancellationToken ct = default);
+
+    Task&lt;LikeResult?&gt; ToggleLikeAsync(string me, int postId, CancellationToken ct = default);
+
+    Task&lt;Result&lt;int&gt;&gt; ReblogAsync(string me, int sourceId, string? comment, string? tags, CancellationToken ct = default);
+
+    Task&lt;Result&lt;ReplyViewModel&gt;&gt; ReplyAsync(string me, int postId, string? body, CancellationToken ct = default);
+}</pre>
+
+        <hr class="new1" />
+        <b>Concrete (uygulama)</b>
+        <p>Servis ihtiyaçlarını constructor'dan alır. Hiçbirini <i>new</i> ile oluşturmaz:</p>
+<pre class="kod bgc-lyellow"><b>Bll/Services/PostService.cs</b>
+/// &lt;summary&gt;Gönderi yazma işlemleri. Kurallar burada, veri erişimi Unit of Work üzerinden.&lt;/summary&gt;
+public sealed class PostService : IPostService
+{
+    private readonly IUnitOfWork _uow;
+    private readonly IQueryExecutor _query;
+    private readonly IFileStorage _files;
+    private readonly INotificationService _notifications;
+    private readonly IRealtimeNotifier _realtime;
+
+    public PostService(IUnitOfWork uow, IQueryExecutor query, IFileStorage files,
+        INotificationService notifications, IRealtimeNotifier realtime)
+    {
+        _uow = uow;
+        _query = query;
+        _files = files;
+        _notifications = notifications;
+        _realtime = realtime;
+    }
+
+    private IRepository&lt;Post&gt; Posts =&gt; _uow.Repository&lt;Post&gt;();
+    ...</pre>
+
+        <p>Beğeni örneği: gönderi var mı bak, beğeni varsa kaldır yoksa ekle, <b>tek SaveChanges</b>, bildirim gönder, yeni sayıyı döndür.</p>
+<pre class="kod bgc-lred"><b>PostService.ToggleLikeAsync</b>
+    public async Task&lt;LikeResult?&gt; ToggleLikeAsync(string me, int postId, CancellationToken ct = default)
+    {
+        var authorId = await _query.FirstOrDefaultAsync(Posts.Query().Where(p =&gt; p.Id == postId).Select(p =&gt; p.AuthorId), ct);
+        if (authorId == null)
+        {
+            return null;
+        }
+
+        var existing = await _uow.Repository&lt;Like&gt;().GetByIdAsync(me, postId);
+        if (existing == null)
+        {
+            await _uow.Repository&lt;Like&gt;().AddAsync(new Like { UserId = me, PostId = postId }, ct);
+        }
+        else
+        {
+            _uow.Repository&lt;Like&gt;().Remove(existing);
+        }
+        await _uow.SaveChangesAsync(ct);
+
+        if (existing == null)
+        {
+            await _notifications.NotifyAsync(authorId, me, NotificationType.Like, postId, ct);
+        }
+        else
+        {
+            await _notifications.RetractAsync(authorId, me, NotificationType.Like, postId, ct);
+        }
+
+        var count = await _query.CountAsync(_uow.Repository&lt;Like&gt;().Query().Where(l =&gt; l.PostId == postId), ct);
+        return new LikeResult(existing == null, count);
+    }</pre>
+
+        <h4 class="baslik-koyu">Bll kayıtları</h4>
+<pre class="kod bgc-lgreen"><b>Bll/DependencyInjection.cs</b>
+using Kivilcim.Bll.Abstractions;
+using Kivilcim.Bll.Services;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Kivilcim.Bll;
+
+public static class DependencyInjection
+{
+    /// &lt;summary&gt;Uygulama servislerini kaydeder. Altyapı (Dal) ve sunum (Web) ayrıca kaydedilir.&lt;/summary&gt;
+    public static IServiceCollection AddBll(this IServiceCollection services)
+    {
+        services.AddScoped&lt;IPostQueryService, PostQueryService&gt;();
+        services.AddScoped&lt;IPostService, PostService&gt;();
+        services.AddScoped&lt;INotificationService, NotificationService&gt;();
+        services.AddScoped&lt;IMessageService, MessageService&gt;();
+        services.AddScoped&lt;IBlogService, BlogService&gt;();
+        services.AddScoped&lt;IProfileService, ProfileService&gt;();
+        services.AddScoped&lt;IInboxService, InboxService&gt;();
+        return services;
+    }
+}</pre>
+<div class="guncel"><b>Güncel not:</b> Okuma ve yazma ayrıldı: <i>IPostQueryService</i> (akış, keşfet, arama, detay) yalnızca okur;
+            <i>IPostService</i> yazar. Bu, arayüz ayrımı (SOLID'deki I) ve tek sorumluluk (S) içindir.</div>
+
+        <a class="daralt" data-bs-toggle="collapse" href="#bolum6" role="button" aria-controls="bolum6">- Daralt</a>
+    </div>
+
+    <br /><hr class="new2" /><br />
+
+    <h3><a data-bs-toggle="collapse" href="#bolum7" role="button" aria-expanded="false" aria-controls="bolum7">7. Bir İsteğin Yolculuğu <small>(Beğen butonundan veritabanına)</small></a></h3>
+    <div class="collapse bolum" id="bolum7">
+
+        <p>Bir kullanıcı kalp (beğen) butonuna bastığında sırasıyla ne olur?</p>
+        <ol>
+            <li><b>Tarayıcı (site.js):</b> Form, sayfa yenilenmeden <i>fetch</i> ile <i>/Posts/Like/5</i> adresine gönderilir. Anti-forgery anahtarı başlıkta gider.</li>
+            <li><b>Web (PostsController.Like):</b> Giriş yapılmış mı (<i>[Authorize]</i>), form güvenli mi (<i>[ValidateAntiForgeryToken]</i>) kontrol edilir; iş servise verilir.</li>
+            <li><b>Bll (PostService.ToggleLikeAsync):</b> Kurallar uygulanır. <i>_uow.Repository&lt;Like&gt;()</i> ile beğeni eklenir/silinir.</li>
+            <li><b>Dal (UnitOfWork.SaveChangesAsync):</b> EF Core SQL'i üretip SQL Server'a gönderir.</li>
+            <li><b>Bll (NotificationService):</b> Gönderi sahibine bildirim kaydı açılır, <i>IRealtimeNotifier</i> ile canlı gönderilir.</li>
+            <li><b>Web (SignalRRealtimeNotifier):</b> Bildirim, gönderi sahibinin açık sekmesine anında düşer.</li>
+            <li><b>Tarayıcı:</b> JSON cevabı (<i>{ liked: true, count: 12 }</i>) gelir, kalp kırmızı olur, sayı güncellenir.</li>
+        </ol>
+<pre class="kod bgc-lturkuaz"><b>Web/Controllers/PostsController.cs</b>
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task&lt;IActionResult&gt; Like(int id, string? returnUrl)
+    {
+        var result = await _posts.ToggleLikeAsync(CurrentUserId!, id);
+        if (result == null) return NotFound();
+
+        if (IsFetch)
+        {
+            return Json(new { liked = result.Liked, count = result.Count });
+        }
+        return BackTo(returnUrl, id);
+    }</pre>
+
+        <a class="daralt" data-bs-toggle="collapse" href="#bolum7" role="button" aria-controls="bolum7">- Daralt</a>
+    </div>
+
+    <br /><hr class="new2" /><br />
+
+    <h3><a data-bs-toggle="collapse" href="#bolum8" role="button" aria-expanded="false" aria-controls="bolum8">8. Web Katmanı <small>(Program.cs, Controller, View, Identity)</small></a></h3>
+    <div class="collapse bolum" id="bolum8">
+
+        <p>
+            Web, kullanıcının gördüğü katmandır. ASP.NET Core 8 <b>MVC</b> ile yapıldı. Üyelik sayfaları (giriş, kayıt, şifremi unuttum) Identity'nin
+            <b>Razor Pages</b>'idir ve Türkçeleştirildi.
+        </p>
+
+        <p class="mb-1"><a data-bs-toggle="collapse" href="#alt4" role="button" aria-expanded="false" aria-controls="alt4"><b>Program.cs - projenin beyni</b></a></p>
+        <div class="collapse" id="alt4">
+
+            <p>
+                Program.cs projeyi ayağa kaldırır: Kestrel sunucusu açılır, servisler kaydedilir, veritabanı hazırlanır, adresler (route) eşlenir.
+                Eski projelerdeki Startup.cs'in görevini .NET 6'dan beri Program.cs tek başına yapar.
+            </p>
+<pre class="kod bgc-lblue"><b>Web/Program.cs (servisler)</b>
+var builder = WebApplication.CreateBuilder(args);
+
+// Veritabanı: varsayılan SQL Server (LocalDB). Test için &quot;Database:Provider&quot; = &quot;Sqlite&quot; verilebilir.
+var provider = builder.Configuration[&quot;Database:Provider&quot;] ?? &quot;SqlServer&quot;;
+var connectionString = builder.Configuration.GetConnectionString(&quot;DefaultConnection&quot;)
+    ?? throw new InvalidOperationException(&quot;Connection string &#x27;DefaultConnection&#x27; not found.&quot;);
+var useSqlite = provider.Equals(&quot;Sqlite&quot;, StringComparison.OrdinalIgnoreCase);
+
+// Soğan mimarisi: altyapı (Dal) ve uygulama (Bll) servisleri, sunum (Web) en dışta.
+builder.Services.AddDal(connectionString, useSqlite);
+builder.Services.AddBll();
+builder.Services.AddDatabaseDeveloperPageExceptionFilter();
+
+builder.Services.Configure&lt;StorageOptions&gt;(o =&gt;
+    o.WebRootPath = builder.Environment.WebRootPath ?? Path.Combine(builder.Environment.ContentRootPath, &quot;wwwroot&quot;));
+builder.Services.Configure&lt;EmailOptions&gt;(builder.Configuration.GetSection(&quot;Email&quot;));
+
+builder.Services.ConfigureApplicationCookie(options =&gt;
+{
+    options.LoginPath = &quot;/Identity/Account/Login&quot;;
+    options.AccessDeniedPath = &quot;/Identity/Account/AccessDenied&quot;;
+});
+
+builder.Services.AddControllersWithViews();
+builder.Services.AddRazorPages();
+builder.Services.AddAntiforgery(o =&gt; o.HeaderName = &quot;RequestVerificationToken&quot;);
+builder.Services.AddSignalR();
+builder.Services.AddSingleton&lt;IRealtimeNotifier, SignalRRealtimeNotifier&gt;();
+
+// Konteynerde yeniden başlatmada oturumlar düşmesin diye anahtarlar kalıcı klasörde tutulur.
+var keysPath = builder.Configuration[&quot;DataProtection:KeysPath&quot;];
+if (!string.IsNullOrEmpty(keysPath))
+{
+    builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+}
+
+var app = builder.Build();</pre>
+<pre class="kod bgc-lyellow"><b>Web/Program.cs (ara katmanlar ve adresler)</b>
+app.UseHttpsRedirection();
+app.UseStaticFiles();
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllerRoute(
+    name: &quot;default&quot;,
+    pattern: &quot;{controller=Home}/{action=Index}/{id?}&quot;);
+app.MapRazorPages();
+app.MapHub&lt;NotificationHub&gt;(&quot;/hubs/notifications&quot;);
+
+app.Run();</pre>
+
+        </div>
+
+        <hr />
+
+        <p class="mb-1"><a data-bs-toggle="collapse" href="#alt5" role="button" aria-expanded="false" aria-controls="alt5"><b>Controller'lar</b></a></p>
+        <div class="collapse" id="alt5">
+
+            <p>
+                Tekrar eden işler (<b>Don't Repeat Yourself</b>) <i>KivilcimController</i> adlı ortak taban sınıfta toplandı:
+                giriş yapan kullanıcının Id'si, isteğin fetch ile gelip gelmediği, "daha fazla göster" bağlantısı, güvenli geri dönüş.
+                Diğer controller'lar bundan kalıtım alır.
+            </p>
+<pre class="kod bgc-lgreen"><b>Web/Controllers/KivilcimController.cs</b>
+using System.Security.Claims;
+using Kivilcim.Bll.Dtos;
+using Kivilcim.Bll.Media;
+using Kivilcim.Web.Models;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Kivilcim.Web.Controllers;
+
+/// &lt;summary&gt;Ortak controller işleri: oturumdaki kullanıcı, sayfalama bağlantıları, form dosyası çevirisi.&lt;/summary&gt;
+public abstract class KivilcimController : Controller
+{
+    protected string? CurrentUserId =&gt; User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    protected bool IsFetch =&gt; Request.Headers[&quot;X-Requested-With&quot;] == &quot;fetch&quot;;
+
+    /// &lt;summary&gt;Sayfa dolduysa &quot;Daha fazla göster&quot; için bağlantı; dolmadıysa null.&lt;/summary&gt;
+    protected string? NextPageUrl(IReadOnlyList&lt;PostCardViewModel&gt; cards, int pageSize, string action, string? controller, object routeValues)
+    {
+        if (cards.Count &lt; pageSize || cards.Count == 0)
+        {
+            return null;
+        }
+        return Url.Action(action, controller, routeValues);
+    }
+
+    protected IActionResult BackTo(string? returnUrl, int postId) =&gt;
+        !string.IsNullOrEmpty(returnUrl) &amp;&amp; Url.IsLocalUrl(returnUrl)
+            ? LocalRedirect(returnUrl)
+            : RedirectToAction(&quot;Details&quot;, &quot;Posts&quot;, new { id = postId });
+
+    protected static MediaFile ToMedia(Microsoft.AspNetCore.Http.IFormFile file) =&gt;
+        new(file.FileName, file.Length, file.OpenReadStream);
+}</pre>
+
+            <table class="table table-sm table-bordered bg-white">
+                <thead class="table-light"><tr><th>Controller</th><th>Adresler</th><th>İş</th></tr></thead>
+                <tbody>
+                    <tr><td>HomeController</td><td>/, /okubeni, /okubeni/kolay</td><td>Akış (girişliyse takip edilenler, değilse popüler), bu sayfa</td></tr>
+                    <tr><td>ExploreController</td><td>/explore, /tagged/{etiket}, /search</td><td>Keşfet, etikete göre, arama</td></tr>
+                    <tr><td>PostsController</td><td>/post/{id}, /new/{tür}, /post/{id}/edit</td><td>Detay, oluştur, düzenle, beğen, reblog, yanıt, sil</td></tr>
+                    <tr><td>BlogController</td><td>/blog/{ad}</td><td>Kullanıcının blogu, takip et</td></tr>
+                    <tr><td>MessagesController</td><td>/messages, /messages/{ad}</td><td>Özel mesajlar</td></tr>
+                    <tr><td>ChatController</td><td>/api/chat/...</td><td>Sağ alttaki sohbet paneli için JSON</td></tr>
+                    <tr><td>NotificationsController</td><td>/notifications</td><td>Bildirimler</td></tr>
+                    <tr><td>SettingsController</td><td>/settings</td><td>Profil, gizli etiketler</td></tr>
+                </tbody>
+            </table>
+
+        </div>
+
+        <hr />
+
+        <p class="mb-1"><a data-bs-toggle="collapse" href="#alt6" role="button" aria-expanded="false" aria-controls="alt6"><b>Görünümler (Views) ve stiller</b></a></p>
+        <div class="collapse" id="alt6">
+
+            <p>
+                <b>_ViewImports:</b> Tüm view'lara namespace'leri ve tag helper'ları ekler.<br />
+                <b>_ViewStart:</b> Varsayılan şablonu (<i>_Layout</i>) belirler.<br />
+                <b>Shared/_Layout:</b> Üst menü, alt bilgi, sohbet paneli ve "gönderi oluştur" penceresi.<br />
+                <b>Shared/_PostCard:</b> Her gönderi kartı tek bir partial view'dır; akışta, blogda, aramada aynısı kullanılır.<br />
+                <b>Shared/_PostContent:</b> Gönderinin türüne göre (yazı, foto galerisi, alıntı, bağlantı, video) içeriği çizer.<br />
+                <b>wwwroot/lib:</b> Bootstrap 5.3, jQuery, jQuery Validation (form uyarıları Türkçe), SignalR istemcisi.<br />
+                <b>wwwroot/css/site.css:</b> Koyu tema, kartlar, galeri, sohbet paneli, telefon görünümü.<br />
+                <b>wwwroot/js/site.js:</b> Beğeni, daha fazla yükle, fotoğraf düzenleyici (sürükle-bırak, 30 sınırı), etiket çipleri, SignalR.
+            </p>
+<pre class="kod "><b>Web/Views/_ViewImports.cshtml</b>
+@@using Kivilcim.Web
+@@using Kivilcim.Web.Models
+@@using Kivilcim.Web.Helpers
+@@using Kivilcim.Model
+@@using Kivilcim.Bll.Dtos
+@@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers</pre>
+
+        </div>
+
+        <hr />
+
+        <p class="mb-1"><a data-bs-toggle="collapse" href="#alt7" role="button" aria-expanded="false" aria-controls="alt7"><b>Identity (üyelik)</b></a></p>
+        <div class="collapse" id="alt7">
+
+            <p>
+                Kayıt, giriş, çıkış, şifremi unuttum, şifre sıfırlama, hesap silme sayfaları Identity'den gelir ve Türkçeleştirildi.<br />
+                5 hatalı girişte hesap bir süre kilitlenir (lockout). E-posta benzersizdir. Kayıt olan herkese otomatik blog adı verilir.<br />
+                Hesap silinince kullanıcının yüklediği tüm dosyalar da diskten silinir (<i>IProfileService.CollectAccountFilesAsync</i>).
+            </p>
+
+        </div>
+
+        <a class="daralt" data-bs-toggle="collapse" href="#bolum8" role="button" aria-controls="bolum8">- Daralt</a>
+    </div>
+
+    <br /><hr class="new2" /><br />
+
+    <h3><a data-bs-toggle="collapse" href="#bolum9" role="button" aria-expanded="false" aria-controls="bolum9">9. SignalR - Canlı Bildirim ve Sohbet</a></h3>
+    <div class="collapse bolum" id="bolum9">
+
+        <p>
+            <b>SignalR</b>, sunucunun tarayıcıya kendiliğinden mesaj gönderebilmesini sağlar (WebSocket). Böylece sayfa yenilemeden:
+        </p>
+        <ul>
+            <li>Biri gönderini beğenince / yanıtlayınca / takip edince <b>bildirim</b> sayısı artar,</li>
+            <li>Mesaj gelince <b>sohbet paneline</b> düşer,</li>
+            <li>Açık olan gönderiye yeni <b>yanıt</b> eklenir,</li>
+            <li>Gönderi sahibi düzenleyince sayfadaki gönderi <b>güncellenir</b>.</li>
+        </ul>
+<pre class="kod bgc-lblue"><b>Web/Hubs/NotificationHub.cs</b>
+using Kivilcim.Core.Realtime;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.SignalR;
+
+namespace Kivilcim.Web.Hubs;
+
+/// &lt;summary&gt;
+/// Canlı bağlantı. Sunucu, Core&#x27;daki IRealtimeNotifier üzerinden kullanıcıya veya gruba yazar.
+/// İstemci bir gönderiyi açınca o gönderinin grubuna katılır; yanıt ve düzenlemeler canlı gelir.
+/// &lt;/summary&gt;
+[Authorize]
+public class NotificationHub : Hub
+{
+    public Task JoinPost(int postId) =&gt; Groups.AddToGroupAsync(Context.ConnectionId, RealtimeGroups.Post(postId));
+
+    public Task LeavePost(int postId) =&gt; Groups.RemoveFromGroupAsync(Context.ConnectionId, RealtimeGroups.Post(postId));
+}</pre>
+
+        <p>Bll SignalR'ı bilmez, Core'daki <i>IRealtimeNotifier</i>'ı kullanır. Uygulaması Web'dedir:</p>
+<pre class="kod bgc-lyellow"><b>Web/Realtime/SignalRRealtimeNotifier.cs</b>
+using Kivilcim.Core.Abstractions;
+using Kivilcim.Web.Hubs;
+using Microsoft.AspNetCore.SignalR;
+
+namespace Kivilcim.Web.Realtime;
+
+/// &lt;summary&gt;IRealtimeNotifier&#x27;ın SignalR gerçeklemesi. Uygulama katmanı SignalR&#x27;ı bilmez.&lt;/summary&gt;
+public sealed class SignalRRealtimeNotifier : IRealtimeNotifier
+{
+    private readonly IHubContext&lt;NotificationHub&gt; _hub;
+
+    public SignalRRealtimeNotifier(IHubContext&lt;NotificationHub&gt; hub) =&gt; _hub = hub;
+
+    public Task SendToUserAsync(string userId, string method, object payload, CancellationToken ct = default) =&gt;
+        _hub.Clients.User(userId).SendAsync(method, payload, ct);
+
+    public Task SendToGroupAsync(string group, string method, object payload, CancellationToken ct = default) =&gt;
+        _hub.Clients.Group(group).SendAsync(method, payload, ct);
+}</pre>
+
+        <p>Tarayıcı tarafı (site.js, kısaltılmış):</p>
+<pre class="kod bgc-lgreen"><b>wwwroot/js/site.js</b>
+var connection = new signalR.HubConnectionBuilder()
+    .withUrl(&quot;/hubs/notifications&quot;)
+    .withAutomaticReconnect()
+    .build();
+
+connection.on(&quot;notification&quot;, function (n) { /* bildirim rozetini artır */ });
+connection.on(&quot;message&quot;, function (m) { /* sohbet paneline ekle */ });
+connection.on(&quot;reply&quot;, function (r) { /* yanıt listesine ekle */ });
+connection.on(&quot;postUpdated&quot;, function (p) { /* gönderiyi yenile */ });
+
+connection.start().then(function () {
+    if (window.kivilcimPostId) connection.invoke(&quot;JoinPost&quot;, window.kivilcimPostId);
+});</pre>
+
+        <a href="/images/okubeni/sohbet-panel-masaustu.png"><img src="/images/okubeni/sohbet-panel-masaustu.png" class="ekran" alt="Sağ alttaki sohbet paneli" /></a>
+
+        <a class="daralt" data-bs-toggle="collapse" href="#bolum9" role="button" aria-controls="bolum9">- Daralt</a>
+    </div>
+
+    <br /><hr class="new2" /><br />
+
+    <h3><a data-bs-toggle="collapse" href="#bolum10" role="button" aria-expanded="false" aria-controls="bolum10">10. Sayfalar ve Özellikler</a></h3>
+    <div class="collapse bolum" id="bolum10">
+
+        <p class="mb-1"><a data-bs-toggle="collapse" href="#alt8" role="button" aria-expanded="false" aria-controls="alt8"><b>Ana sayfa (akış)</b></a></p>
+        <div class="collapse" id="alt8">
+
+            <p>
+                Giriş yapılmamışsa en çok beğenilen gönderiler, giriş yapılmışsa takip edilen blogların gönderileri (ve kendi gönderilerin) gösterilir.<br />
+                Sağda trend etiketler ve "takip etmek isteyebileceğin bloglar" vardır. Gizlediğin etiketlerin gönderileri akışta görünmez.<br />
+                Sayfalama: Sayfa başına 10 gönderi. "Daha fazla göster" son gönderinin Id'sini (<i>before</i>) gönderir; sunucu ondan küçük Id'li
+                10 gönderiyi partial view olarak döner, JavaScript listeye ekler (keyset sayfalama: sayfa numarasıyla atlamaktan daha hızlı ve
+                yeni gönderi eklense bile kayma yapmaz).
+            </p>
+
+        </div>
+
+        <p class="mb-1"><a data-bs-toggle="collapse" href="#alt9" role="button" aria-expanded="false" aria-controls="alt9"><b>Gönderi oluşturma (5 tür)</b></a></p>
+        <div class="collapse" id="alt9">
+
+            <p>
+                <b>Yazı</b> (başlık + metin), <b>Fotoğraf</b> (1-30 resim, dosya ya da internet bağlantısı, sürükle-bırakla sıralama),
+                <b>Alıntı</b>, <b>Bağlantı</b> (yalnızca http/https), <b>Video</b> (mp4/webm, 50 MB).<br />
+                Dosyalar önce doğrulanır, sonra kaydedilir; veritabanı kaydı başarısız olursa yüklenen dosyalar geri silinir.<br />
+                30 sınırı hem tarayıcıda hem sunucuda kontrol edilir (biri tarayıcıyı atlatsa bile sunucu reddeder).
+            </p>
+            <a href="/images/okubeni/foto-2-duzenleyici-masaustu.png"><img src="/images/okubeni/foto-2-duzenleyici-masaustu.png" class="ekran" alt="Fotoğraf düzenleyici" /></a>
+
+        </div>
+
+        <p class="mb-1"><a data-bs-toggle="collapse" href="#alt10" role="button" aria-expanded="false" aria-controls="alt10"><b>Gönderi düzenleme</b></a></p>
+        <div class="collapse" id="alt10">
+
+            <p>
+                Gönderi sahibi kartın üstündeki ✎ ile <i>/post/{id}/edit</i> sayfasına gider. Başlık, metin, etiketler ve resimler değiştirilebilir.
+                Başkasının gönderisi için sunucu 403 (yasak) döner. Etiketler değişince yalnızca eklenen/çıkarılan etiketler veritabanında güncellenir.
+                Kaydedilince gönderiyi o anda açık tutan herkesin sayfası SignalR ile yenilenir.
+            </p>
+            <a href="/images/okubeni/duzenleme-masaustu.png"><img src="/images/okubeni/duzenleme-masaustu.png" class="ekran" alt="Gönderi düzenleme" /></a>
+
+        </div>
+
+        <p class="mb-1"><a data-bs-toggle="collapse" href="#alt11" role="button" aria-expanded="false" aria-controls="alt11"><b>Reblog, yanıt, beğeni, etiket</b></a></p>
+        <div class="collapse" id="alt11">
+
+            <p>
+                <b>Reblog:</b> Başka bir gönderiyi kendi bloguna yorumla birlikte paylaşmak. Her zaman zincirin ilk gönderisine bağlanır; asıl gönderi
+                silinirse reblog'lar silinmez, kendi yorumlarıyla kalır.<br />
+                <b>Etiket:</b> Virgülle yazılır, küçük harfe çevrilir, # işareti atılır, en fazla 50 karakter.<br />
+                <b>Notlar:</b> Gönderi detayında beğeni, reblog ve yanıtlar birlikte "notlar" olarak listelenir.
+            </p>
+
+        </div>
+
+        <p class="mb-1"><a data-bs-toggle="collapse" href="#alt12" role="button" aria-expanded="false" aria-controls="alt12"><b>Blog, takip, mesaj, bildirim, ayarlar</b></a></p>
+        <div class="collapse" id="alt12">
+
+            <p>
+                <b>Blog:</b> /blog/ad - profil resmi, biyografi, takipçi sayısı ve gönderiler.<br />
+                <b>Mesajlar:</b> /messages - konuşmalar listesi; sağ alttaki panelden de yazılabilir. Kendine mesaj atılamaz.<br />
+                <b>Bildirimler:</b> Sayfa açılınca okundu olarak işaretlenir.<br />
+                <b>Ayarlar:</b> Görünen ad, blog adı, biyografi, profil resmi, gizli etiketler.
+            </p>
+
+        </div>
+
+        <a class="daralt" data-bs-toggle="collapse" href="#bolum10" role="button" aria-controls="bolum10">- Daralt</a>
+    </div>
+
+    <br /><hr class="new2" /><br />
+
+    <h3><a data-bs-toggle="collapse" href="#bolum11" role="button" aria-expanded="false" aria-controls="bolum11">11. Güvenlik</a></h3>
+    <div class="collapse bolum" id="bolum11">
+
+        <ul>
+            <li><b>Anti-forgery:</b> Tüm POST formlarında <i>[ValidateAntiForgeryToken]</i>; fetch istekleri anahtarı <i>RequestVerificationToken</i> başlığında gönderir.</li>
+            <li><b>Yetki:</b> Düzenleme ve silmede gönderinin sahibi mi kontrol edilir (Bll'de).</li>
+            <li><b>Dosya:</b> Uzantı + dosya imzası + boyut kontrolü; dosya adı yerine rastgele GUID kullanılır.</li>
+            <li><b>Bağlantılar:</b> Yalnızca http/https kabul edilir (<i>javascript:</i> gibi tehlikeli adresler reddedilir).</li>
+            <li><b>XSS:</b> Razor tüm metni otomatik HTML-encode eder; kullanıcı metni ham HTML olarak basılmaz.</li>
+            <li><b>Yönlendirme:</b> returnUrl yalnızca site içi adresse kullanılır (<i>Url.IsLocalUrl</i>).</li>
+            <li><b>Şifre:</b> Identity ile hash'lenir; 5 hatalı denemede kilit.</li>
+        </ul>
+
+        <a class="daralt" data-bs-toggle="collapse" href="#bolum11" role="button" aria-controls="bolum11">- Daralt</a>
+    </div>
+
+    <br /><hr class="new2" /><br />
+
+    <h3><a data-bs-toggle="collapse" href="#bolum12" role="button" aria-expanded="false" aria-controls="bolum12">12. Test, Docker ve GitHub Actions</a></h3>
+    <div class="collapse bolum" id="bolum12">
+
+        <p>
+            <b>Tarayıcı testleri:</b> Playwright ile gerçek SQL Server 2022 üzerinde 117 kontrol çalıştırıldı: kayıt, giriş, gönderi oluşturma (5 tür),
+            30 resim sınırı, düzenleme, beğeni, reblog, yanıtın canlı gelmesi, mesajlaşma, sohbet paneli, şifremi unuttum, telefon görünümü.<br />
+            <b>Docker:</b> <i>Dockerfile</i> siteyi derler ve yayınlar; kökteki <i>docker-compose.yml</i> SQL Server ile siteyi birlikte açar.<br />
+            <b>GitHub Actions:</b> Her push'ta çözüm derlenir, yayınlanır, SQL Server ile çalıştırılıp sayfalar kontrol edilir.
+        </p>
+<pre class="kod "><b>Docker ile çalıştırma (depo kökünde)</b>
+docker compose up --build
+# Site: http://localhost:8080</pre>
+
+        <a class="daralt" data-bs-toggle="collapse" href="#bolum12" role="button" aria-controls="bolum12">- Daralt</a>
+    </div>
+
+    <br /><hr class="new2" /><br />
+
+    <h3><a data-bs-toggle="collapse" href="#bolum13" role="button" aria-expanded="false" aria-controls="bolum13">13. Projeyi Çalıştırmak <small>(Visual Studio'da F5)</small></a></h3>
+    <div class="collapse bolum" id="bolum13">
+
+        <ol>
+            <li>Visual Studio 2022'yi (ASP.NET ve web geliştirme iş yükü kurulu) açın.</li>
+            <li><b>Kivilcim/Kivilcim.sln</b> dosyasını açın.</li>
+            <li>Çözüm Gezgini'nde <b>Kivilcim.Web</b> projesine sağ tıklayıp <b>Başlangıç Projesi Olarak Ayarla</b>'yı seçin.</li>
+            <li><b>F5</b>'e basın. LocalDB'de <b>Kivilcim</b> veritabanı oluşur, tablolar ve demo veriler eklenir, tarayıcı açılır.</li>
+            <li>ayse@@ornek.com / Demo1234 ile giriş yapın.</li>
+        </ol>
+<pre class="kod "><b>Komut satırından</b>
+git clone -b kivilcim https://github.com/multhier/ai-learner.git
+cd ai-learner/Kivilcim/src/Web
+dotnet run</pre>
+
+        <a class="daralt" data-bs-toggle="collapse" href="#bolum13" role="button" aria-controls="bolum13">- Daralt</a>
+    </div>
+
+    <br /><hr class="new2" /><br />
+
+        <hr class="son-cizgi" />
+        <p class="text-muted small">Kıvılcım · ASP.NET Core 8 MVC · SQL Server · EF Core 8 · SignalR · Bootstrap 5</p>
+    </div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            function hepsi(goster) {
+                document.querySelectorAll(".readme .collapse").forEach(function (el) {
+                    var c = bootstrap.Collapse.getOrCreateInstance(el, { toggle: false });
+                    goster ? c.show() : c.hide();
+                });
+            }
+            document.getElementById("hepsiniAc").addEventListener("click", function () { hepsi(true); });
+            document.getElementById("hepsiniKapat").addEventListener("click", function () { hepsi(false); });
+        })();
+    </script>
+</body>
+</html>
