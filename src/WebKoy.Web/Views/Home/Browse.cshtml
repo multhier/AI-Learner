@@ -1,7 +1,7 @@
 @model BrowseViewModel
 @{
     ViewData["Title"] = "Siteleri keşfet";
-    var sorts = WebKoy.Web.Controllers.HomeController.Sorts;
+    var sorts = BrowseSorts.All;
 }
 <h2>Siteleri keşfet</h2>
 <form method="get" class="row g-2 align-items-end my-3">

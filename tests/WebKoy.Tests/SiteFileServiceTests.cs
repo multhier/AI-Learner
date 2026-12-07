@@ -1,8 +1,14 @@
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using WebKoy.Web.Data;
-using WebKoy.Web.Services;
+using WebKoy.Bll.Dtos;
+using WebKoy.Bll.Options;
+using WebKoy.Bll.Services;
+using WebKoy.Core.Exceptions;
+using WebKoy.Dal.Context;
+using WebKoy.Dal.Infrastructure;
+using WebKoy.Dal.UnitOfWork;
+using WebKoy.Model.Entities;
 
 namespace WebKoy.Tests;
 
@@ -20,8 +26,8 @@ public sealed class SiteFileServiceTests : IDisposable
         _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         _storage = new LocalFileStorage(_root);
-        _svc = new SiteFileService(_db, _storage, Options.Create(_opt));
-        var user = new ApplicationUser { UserName = "ayse", Email = "a@example.com" };
+        _svc = new SiteFileService(new AppUnitOfWork(_db), _storage, Options.Create(_opt));
+        var user = new AppUser { UserName = "ayse", Email = "a@example.com" };
         _site = new Site { Name = "ayse", Owner = user };
         _db.Sites.Add(_site);
         _db.SaveChanges();
@@ -69,7 +75,7 @@ public sealed class SiteFileServiceTests : IDisposable
     public async Task Upload_over_quota_is_rejected_and_writes_nothing()
     {
         await _svc.UploadAsync(_site, "", [Item("a.txt", new string('x', 50))]);
-        var ex = await Assert.ThrowsAsync<SiteFileException>(() =>
+        var ex = await Assert.ThrowsAsync<BusinessException>(() =>
             _svc.UploadAsync(_site, "", [Item("b.txt", new string('x', 30)), Item("c.txt", new string('x', 30))]));
         Assert.Contains("kota", ex.Message);
         Assert.Null(_storage.OpenRead(_site.Id, "b.txt"));
@@ -79,20 +85,20 @@ public sealed class SiteFileServiceTests : IDisposable
     [Fact]
     public async Task Disallowed_type_and_traversal_are_rejected()
     {
-        await Assert.ThrowsAsync<SiteFileException>(() => _svc.UploadAsync(_site, "", [Item("x.exe", "1")]));
-        await Assert.ThrowsAsync<SiteFileException>(() => _svc.UploadAsync(_site, "", [Item("../x.html", "1")]));
-        await Assert.ThrowsAsync<SiteFileException>(() => _svc.UploadAsync(_site, "../..", [Item("x.html", "1")]));
+        await Assert.ThrowsAsync<BusinessException>(() => _svc.UploadAsync(_site, "", [Item("x.exe", "1")]));
+        await Assert.ThrowsAsync<BusinessException>(() => _svc.UploadAsync(_site, "", [Item("../x.html", "1")]));
+        await Assert.ThrowsAsync<BusinessException>(() => _svc.UploadAsync(_site, "../..", [Item("x.html", "1")]));
     }
 
     [Fact]
     public async Task File_too_large_is_rejected()
-        => await Assert.ThrowsAsync<SiteFileException>(() => _svc.UploadAsync(_site, "", [Item("a.txt", new string('x', 61))]));
+        => await Assert.ThrowsAsync<BusinessException>(() => _svc.UploadAsync(_site, "", [Item("a.txt", new string('x', 61))]));
 
     [Fact]
     public async Task File_count_limit_is_enforced()
     {
         var items = Enumerable.Range(0, 11).Select(i => Item($"f{i}.txt", "1")).ToList();
-        await Assert.ThrowsAsync<SiteFileException>(() => _svc.UploadAsync(_site, "", items));
+        await Assert.ThrowsAsync<BusinessException>(() => _svc.UploadAsync(_site, "", items));
     }
 
     [Fact]
@@ -110,8 +116,8 @@ public sealed class SiteFileServiceTests : IDisposable
     public async Task Index_html_cannot_be_deleted_or_renamed()
     {
         await _svc.SaveTextAsync(_site, "index.html", "<h1>hi</h1>");
-        await Assert.ThrowsAsync<SiteFileException>(() => _svc.DeleteAsync(_site, "index.html"));
-        await Assert.ThrowsAsync<SiteFileException>(() => _svc.RenameAsync(_site, "index.html", "x.html"));
+        await Assert.ThrowsAsync<BusinessException>(() => _svc.DeleteAsync(_site, "index.html"));
+        await Assert.ThrowsAsync<BusinessException>(() => _svc.RenameAsync(_site, "index.html", "x.html"));
     }
 
     [Fact]
@@ -130,7 +136,7 @@ public sealed class SiteFileServiceTests : IDisposable
     public async Task Rename_requires_existing_destination_parent()
     {
         await _svc.SaveTextAsync(_site, "a.html", "x");
-        var ex = await Assert.ThrowsAsync<SiteFileException>(() => _svc.RenameAsync(_site, "a.html", "missing/a.html"));
+        var ex = await Assert.ThrowsAsync<BusinessException>(() => _svc.RenameAsync(_site, "a.html", "missing/a.html"));
         Assert.Equal("missing_directory", ex.ErrorType);
     }
 
@@ -138,8 +144,8 @@ public sealed class SiteFileServiceTests : IDisposable
     public async Task Folder_cannot_get_html_name()
     {
         await _svc.CreateFolderAsync(_site, "blog");
-        await Assert.ThrowsAsync<SiteFileException>(() => _svc.RenameAsync(_site, "blog", "blog.html"));
-        await Assert.ThrowsAsync<SiteFileException>(() => _svc.CreateFolderAsync(_site, "x.htm"));
+        await Assert.ThrowsAsync<BusinessException>(() => _svc.RenameAsync(_site, "blog", "blog.html"));
+        await Assert.ThrowsAsync<BusinessException>(() => _svc.CreateFolderAsync(_site, "x.htm"));
     }
 
     [Fact]
@@ -168,7 +174,7 @@ public sealed class SiteFileServiceTests : IDisposable
     public async Task Delete_many_is_all_or_nothing()
     {
         await _svc.UploadAsync(_site, "", [Item("a.txt", "1"), Item("b.txt", "2")]);
-        var ex = await Assert.ThrowsAsync<SiteFileException>(() => _svc.DeleteManyAsync(_site, ["a.txt", "nope.txt"]));
+        var ex = await Assert.ThrowsAsync<BusinessException>(() => _svc.DeleteManyAsync(_site, ["a.txt", "nope.txt"]));
         Assert.Equal("missing_file", ex.ErrorType);
         Assert.Equal(2, await _db.SiteFiles.CountAsync());
 
@@ -179,27 +185,27 @@ public sealed class SiteFileServiceTests : IDisposable
 
     [Fact]
     public async Task Duplicate_path_in_one_request_is_rejected()
-        => await Assert.ThrowsAsync<SiteFileException>(() => _svc.UploadAsync(_site, "", [Item("a.txt", "1"), Item("/a.txt", "2")]));
+        => await Assert.ThrowsAsync<BusinessException>(() => _svc.UploadAsync(_site, "", [Item("a.txt", "1"), Item("/a.txt", "2")]));
 
     [Fact]
     public async Task Folder_cannot_be_moved_into_itself()
     {
         await _svc.CreateFolderAsync(_site, "a");
-        await Assert.ThrowsAsync<SiteFileException>(() => _svc.RenameAsync(_site, "a", "a/b"));
+        await Assert.ThrowsAsync<BusinessException>(() => _svc.RenameAsync(_site, "a", "a/b"));
     }
 
     [Fact]
     public async Task Cannot_put_file_inside_a_file()
     {
         await _svc.SaveTextAsync(_site, "a.txt", "x");
-        await Assert.ThrowsAsync<SiteFileException>(() => _svc.SaveTextAsync(_site, "a.txt/b.txt", "y"));
+        await Assert.ThrowsAsync<BusinessException>(() => _svc.SaveTextAsync(_site, "a.txt/b.txt", "y"));
     }
 
     [Fact]
     public async Task SaveText_round_trips_and_normalizes_line_endings()
     {
         await _svc.SaveTextAsync(_site, "s.css", "a\r\nb");
-        Assert.Equal("a\nb", await _svc.ReadTextAsync(_site.Id, "s.css"));
+        Assert.Equal("a\nb", (await _svc.ReadTextAsync(_site.Id, "s.css")).Content);
     }
 
     [Fact]
@@ -213,4 +219,25 @@ public sealed class SiteFileServiceTests : IDisposable
     [Fact]
     public void Storage_refuses_paths_outside_site_root()
         => Assert.Throws<InvalidOperationException>(() => _storage.OpenRead(_site.Id, "../../etc/passwd"));
+
+    [Fact]
+    public async Task Save_with_stale_base_version_is_rejected_as_conflict()
+    {
+        var first = await _svc.SaveTextAsync(_site, "a.html", "v1");
+        await _svc.SaveTextAsync(_site, "a.html", "v2 (başka sekme)", expectedSha1: first.Sha1);
+
+        var ex = await Assert.ThrowsAsync<BusinessException>(() => _svc.SaveTextAsync(_site, "a.html", "v1'den düzenleme", expectedSha1: first.Sha1));
+        Assert.Equal("conflict", ex.ErrorType);
+        Assert.Equal("v2 (başka sekme)", Read("a.html"));
+    }
+
+    [Fact]
+    public async Task Save_returns_new_version_and_detects_no_change()
+    {
+        var a = await _svc.SaveTextAsync(_site, "a.html", "x");
+        var b = await _svc.SaveTextAsync(_site, "a.html", "x", expectedSha1: a.Sha1);
+        Assert.True(a.Changed);
+        Assert.False(b.Changed);
+        Assert.Equal(a.Sha1, (await _svc.ReadTextAsync(_site.Id, "a.html")).Sha1);
+    }
 }

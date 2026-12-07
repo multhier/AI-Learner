@@ -1,5 +1,9 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
+COPY src/WebKoy.Core/WebKoy.Core.csproj src/WebKoy.Core/
+COPY src/WebKoy.Model/WebKoy.Model.csproj src/WebKoy.Model/
+COPY src/WebKoy.Bll/WebKoy.Bll.csproj src/WebKoy.Bll/
+COPY src/WebKoy.Dal/WebKoy.Dal.csproj src/WebKoy.Dal/
 COPY src/WebKoy.Web/WebKoy.Web.csproj src/WebKoy.Web/
 RUN dotnet restore src/WebKoy.Web/WebKoy.Web.csproj
 COPY src/ src/

@@ -1,5 +1,7 @@
+@using System.Security.Claims
 @{
-    var isAdmin = User.IsInRole(DbInitializer.AdminRole);
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
 }
 <!DOCTYPE html>
 <html lang="tr">
@@ -22,6 +24,7 @@
             <div class="collapse navbar-collapse" id="nav">
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Browse">Siteleri keşfet</a></li>
+                    <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Okubeni">Okubeni</a></li>
                     @if (isAdmin)
                     {
                         <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Index">Yönetim</a></li>
@@ -68,8 +71,59 @@
     </div>
 </footer>
 
+@* ── Sağ alttaki konuşma paneli ── *@
+@if (isAdmin)
+{
+    <div id="wk-chat">
+        <a id="wk-chat-toggle" class="btn btn-wk" asp-controller="Admin" asp-action="Support">💬 Destek sohbetleri</a>
+    </div>
+}
+else if (isAuthenticated)
+{
+    <div id="wk-chat" data-user-id="@User.FindFirstValue(ClaimTypes.NameIdentifier)">
+        <section id="wk-chat-panel" hidden aria-label="Destek sohbeti">
+            <div class="wk-chat-head">
+                <strong>💬 WebKöy destek</strong>
+                <button type="button" id="wk-chat-close" class="btn-close btn-close-white" aria-label="Kapat"></button>
+            </div>
+            <div id="wk-chat-list" class="wk-chat-list" aria-live="polite"></div>
+            <form id="wk-chat-form" class="wk-chat-form">
+                <textarea id="wk-chat-input" class="form-control form-control-sm" rows="2" maxlength="2000" placeholder="Mesajınızı yazın (Enter: gönder)"></textarea>
+                <div class="d-flex justify-content-between align-items-center mt-1">
+                    <span id="wk-chat-status" class="small text-muted"></span>
+                    <button class="btn btn-wk btn-sm" type="submit">Gönder</button>
+                </div>
+            </form>
+        </section>
+        <button id="wk-chat-toggle" type="button" class="btn btn-wk" aria-expanded="false" aria-controls="wk-chat-panel">
+            💬 Bize yazın<span id="wk-chat-badge" class="badge bg-danger" hidden>0</span>
+        </button>
+    </div>
+}
+else
+{
+    <div id="wk-chat">
+        <section id="wk-chat-guest" class="collapse" style="position:absolute;right:0;bottom:3.5rem;width:280px">
+            <div class="card shadow"><div class="card-body small">
+                Destek ekibiyle canlı sohbet için <a asp-controller="Account" asp-action="Login">giriş yapın</a>
+                ya da <a asp-controller="Account" asp-action="Register">ücretsiz hesap açın</a>.
+            </div></div>
+        </section>
+        <button id="wk-chat-toggle" type="button" class="btn btn-wk" data-bs-toggle="collapse" data-bs-target="#wk-chat-guest">💬 Bize yazın</button>
+    </div>
+}
+
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+@if (isAuthenticated)
+{
+    <script src="~/lib/signalr/signalr.min.js"></script>
+    <script src="~/js/chat-common.js" asp-append-version="true"></script>
+    @if (!isAdmin)
+    {
+        <script src="~/js/chat-panel.js" asp-append-version="true"></script>
+    }
+}
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

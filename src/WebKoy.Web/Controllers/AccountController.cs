@@ -5,26 +5,29 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using WebKoy.Web.Data;
-using WebKoy.Web.Models;
-using WebKoy.Web.Services;
+using WebKoy.Bll.Abstractions;
+using WebKoy.Bll.Common;
+using WebKoy.Bll.Dtos;
+using WebKoy.Bll.Options;
+using WebKoy.Bll.Services.Interfaces;
+using WebKoy.Model.Entities;
+using WebKoy.Web.Models.ViewModels;
 
 namespace WebKoy.Web.Controllers;
 
+/// <summary>
+/// Oturum işlemleri. Kayıt/silme iş akışı <see cref="IAccountService"/>'tedir; burada yalnızca
+/// HTTP'ye özgü işler (çerezle oturum açma, e-posta bağlantısı üretme) yapılır.
+/// </summary>
 [Route("account/[action]")]
 public class AccountController(
-    UserManager<ApplicationUser> users,
-    SignInManager<ApplicationUser> signIn,
-    AppDbContext db,
-    SiteProvisioner provisioner,
-    IFileStorage storage,
+    UserManager<AppUser> users,
+    SignInManager<AppUser> signIn,
+    IAccountService accounts,
     IEmailSender emailSender,
-    CaptchaVerifier captcha,
-    SocialService social,
-    IOptions<PlatformOptions> options,
-    ILogger<AccountController> logger) : AppController
+    ICaptchaVerifier captcha,
+    IOptions<PlatformOptions> options) : AppController
 {
     private readonly PlatformOptions _opt = options.Value;
 
@@ -34,49 +37,23 @@ public class AccountController(
     [HttpPost, EnableRateLimiting("auth")]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
-        model.SiteName = SiteNameRules.Normalize(model.SiteName);
-        if (SiteNameRules.Validate(model.SiteName) is { } nameError)
+        if (await accounts.ValidateSiteNameAsync(model.SiteName) is { } nameError)
             ModelState.AddModelError(nameof(model.SiteName), nameError);
-        else if (await db.Sites.AnyAsync(s => s.Name == model.SiteName) || await users.FindByNameAsync(model.SiteName) is not null)
-            ModelState.AddModelError(nameof(model.SiteName), "Bu site adı alınmış.");
 
         if (ModelState.IsValid && !await captcha.VerifyAsync(Request.Form["h-captcha-response"], HttpContext.Connection.RemoteIpAddress?.ToString()))
             ModelState.AddModelError("", "Lütfen robot olmadığınızı doğrulayın.");
 
         if (!ModelState.IsValid) return View(model);
 
-        var user = new ApplicationUser { UserName = model.SiteName, Email = model.Email.Trim() };
-        var strategy = db.Database.CreateExecutionStrategy();
-        IdentityResult? identityResult = null;
-
-        await strategy.ExecuteAsync(async () =>
+        var result = await accounts.RegisterAsync(new RegisterRequest(model.SiteName, model.Email, model.Password, model.Tags));
+        if (!result.Succeeded)
         {
-            await using var tx = await db.Database.BeginTransactionAsync();
-            identityResult = await users.CreateAsync(user, model.Password);
-            if (!identityResult.Succeeded) return;
-
-            var site = new Site { OwnerId = user.Id, Name = model.SiteName };
-            db.Sites.Add(site);
-            await db.SaveChangesAsync();
-            await provisioner.ProvisionAsync(site);
-            site.UpdatedAt = site.CreatedAt;
-            await db.SaveChangesAsync();
-            await social.SetTagsAsync(site, SocialService.ParseTags(model.Tags));
-            await tx.CommitAsync();
-        });
-
-        if (!identityResult!.Succeeded)
-        {
-            foreach (var e in identityResult.Errors)
-                ModelState.AddModelError("", TranslateIdentityError(e));
+            foreach (var e in result.Errors) ModelState.AddModelError("", e);
             return View(model);
         }
 
-        logger.LogInformation("Yeni site açıldı: {Site}", model.SiteName);
-        if (_opt.AdminEmails.Contains(user.Email, StringComparer.OrdinalIgnoreCase))
-            await users.AddToRoleAsync(user, DbInitializer.AdminRole);
+        var user = result.User!;
         await SendConfirmationAsync(user);
-
         if (_opt.RequireConfirmedEmail)
         {
             Flash("Hesabınız oluşturuldu. Giriş yapmadan önce e-postanıza gelen bağlantıyla adresinizi doğrulayın.");
@@ -84,7 +61,7 @@ public class AccountController(
         }
 
         await signIn.SignInAsync(user, isPersistent: false);
-        Flash($"Siteniz hazır: {_opt.SiteUrl(model.SiteName)}");
+        Flash($"Siteniz hazır: {_opt.SiteUrl(user.UserName!)}");
         return RedirectToAction("Index", "Dashboard");
     }
 
@@ -129,9 +106,10 @@ public class AccountController(
     {
         var user = await users.FindByIdAsync(userId);
         if (user is null) return NotFound();
-        var token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(code));
-        var result = await users.ConfirmEmailAsync(user, token);
-        Flash(result.Succeeded ? "E-posta adresiniz doğrulandı, giriş yapabilirsiniz." : "Doğrulama bağlantısı geçersiz veya süresi dolmuş.", !result.Succeeded);
+        IdentityResult? result = null;
+        try { result = await users.ConfirmEmailAsync(user, Decode(code)); } catch (FormatException) { }
+        var ok = result?.Succeeded == true;
+        Flash(ok ? "E-posta adresiniz doğrulandı, giriş yapabilirsiniz." : "Doğrulama bağlantısı geçersiz veya süresi dolmuş.", !ok);
         return RedirectToAction(nameof(Login));
     }
 
@@ -145,8 +123,7 @@ public class AccountController(
         if (user is not null)
         {
             var token = await users.GeneratePasswordResetTokenAsync(user);
-            var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
-            var link = Url.Action(nameof(ResetPassword), "Account", new { userId = user.Id, code }, Request.Scheme)!;
+            var link = Url.Action(nameof(ResetPassword), "Account", new { userId = user.Id, code = Encode(token) }, Request.Scheme)!;
             await emailSender.SendEmailAsync(user.Email!, "Şifre sıfırlama",
                 $"Şifrenizi sıfırlamak için <a href=\"{HtmlEncoder.Default.Encode(link)}\">buraya tıklayın</a>. Bu isteği siz yapmadıysanız bu e-postayı yok sayın.");
         }
@@ -166,17 +143,13 @@ public class AccountController(
         IdentityResult? result = null;
         if (user is not null)
         {
-            try
-            {
-                var token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(model.Code));
-                result = await users.ResetPasswordAsync(user, token, model.Password);
-            }
+            try { result = await users.ResetPasswordAsync(user, Decode(model.Code), model.Password); }
             catch (FormatException) { }
         }
         if (result?.Succeeded != true)
         {
             foreach (var e in result?.Errors ?? [])
-                if (e.Code != "InvalidToken") ModelState.AddModelError("", TranslateIdentityError(e));
+                if (e.Code != "InvalidToken") ModelState.AddModelError("", IdentityErrorTranslator.Translate(e));
             if (ModelState.ErrorCount == 0) ModelState.AddModelError("", "Bağlantı geçersiz veya süresi dolmuş. Yeniden sıfırlama isteyin.");
             return View(model);
         }
@@ -188,47 +161,23 @@ public class AccountController(
     [HttpPost, Authorize]
     public async Task<IActionResult> Delete(string confirmName)
     {
-        var user = await users.GetUserAsync(User);
-        var site = await db.Sites.FirstOrDefaultAsync(s => s.OwnerId == UserId);
-        if (user is null || site is null) return NotFound();
-        if (!string.Equals(confirmName?.Trim(), site.Name, StringComparison.OrdinalIgnoreCase))
-        {
-            Flash("Silmek için site adınızı doğru yazmalısınız.", error: true);
+        var userId = RequiredUserId;
+        if (!await TryRun(() => accounts.DeleteAccountAsync(userId, confirmName)))
             return RedirectToAction("Settings", "Dashboard");
-        }
 
-        // Kullanıcıya bağlı NoAction ilişkileri elle temizlenir.
-        await db.Follows.Where(f => f.UserId == user.Id).ExecuteDeleteAsync();
-        await db.Likes.Where(l => l.UserId == user.Id).ExecuteDeleteAsync();
-        await db.Comments.Where(c => c.AuthorId == user.Id).ExecuteDeleteAsync();
-        await db.Reports.Where(r => r.ReporterId == user.Id).ExecuteUpdateAsync(r => r.SetProperty(x => x.ReporterId, (string?)null));
-
-        var siteId = site.Id;
         await signIn.SignOutAsync();
-        await users.DeleteAsync(user); // Site ve dosya kayıtları cascade ile silinir.
-        storage.DeleteSite(siteId);
-
         Flash("Hesabınız ve siteniz kalıcı olarak silindi.");
         return RedirectToAction("Index", "Home");
     }
 
-    private async Task SendConfirmationAsync(ApplicationUser user)
+    private async Task SendConfirmationAsync(AppUser user)
     {
         var token = await users.GenerateEmailConfirmationTokenAsync(user);
-        var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
-        var link = Url.Action(nameof(ConfirmEmail), "Account", new { userId = user.Id, code }, Request.Scheme)!;
+        var link = Url.Action(nameof(ConfirmEmail), "Account", new { userId = user.Id, code = Encode(token) }, Request.Scheme)!;
         await emailSender.SendEmailAsync(user.Email!, "E-posta adresinizi doğrulayın",
             $"Merhaba {HtmlEncoder.Default.Encode(user.UserName!)},<br>Hesabınızı doğrulamak için <a href=\"{HtmlEncoder.Default.Encode(link)}\">buraya tıklayın</a>.");
     }
 
-    private static string TranslateIdentityError(IdentityError e) => e.Code switch
-    {
-        "DuplicateEmail" => "Bu e-posta adresi zaten kayıtlı.",
-        "DuplicateUserName" => "Bu site adı alınmış.",
-        "InvalidEmail" => "Geçersiz e-posta adresi.",
-        "PasswordTooShort" => "Şifre en az 8 karakter olmalı.",
-        "PasswordRequiresDigit" => "Şifre en az bir rakam içermeli.",
-        "PasswordRequiresLower" => "Şifre en az bir küçük harf içermeli.",
-        _ => e.Description,
-    };
+    private static string Encode(string token) => WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+    private static string Decode(string code) => Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(code));
 }

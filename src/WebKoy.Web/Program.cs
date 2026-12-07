@@ -1,37 +1,23 @@
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http.Features;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
-using WebKoy.Web.Data;
+using Microsoft.AspNetCore.HttpOverrides;
+using WebKoy.Bll;
+using WebKoy.Bll.Options;
+using WebKoy.Bll.Services;
+using WebKoy.Dal;
+using WebKoy.Web.Hubs;
+using WebKoy.Web.Infrastructure;
 using WebKoy.Web.Middleware;
-using WebKoy.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
-
-builder.Services.Configure<PlatformOptions>(builder.Configuration.GetSection(PlatformOptions.Section));
-builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.Section));
 var platform = builder.Configuration.GetSection(PlatformOptions.Section).Get<PlatformOptions>() ?? new PlatformOptions();
 
-builder.Services.AddDbContext<AppDbContext>(o =>
-    o.UseSqlServer(builder.Configuration.GetConnectionString("Default"),
-        sql => sql.EnableRetryOnFailure()));
+// ── Katmanlar ────────────────────────────────────────────────────────────────
+// Web yalnızca Bll arayüzlerini kullanır; Dal'a sadece DI kaydı ve Identity için dokunur.
+builder.Services.AddDal(builder.Configuration);   // EF Core + SQL Server, Identity, Unit of Work, altyapı
+builder.Services.AddBll();                        // İş servisleri (arayüz → uygulama)
 
-builder.Services
-    .AddIdentity<ApplicationUser, IdentityRole>(o =>
-    {
-        o.User.RequireUniqueEmail = true;
-        o.SignIn.RequireConfirmedEmail = platform.RequireConfirmedEmail;
-        o.Password.RequiredLength = 8;
-        o.Password.RequireNonAlphanumeric = false;
-        o.Password.RequireUppercase = false;
-        o.Lockout.MaxFailedAccessAttempts = 5;
-        o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
-    })
-    .AddEntityFrameworkStores<AppDbContext>()
-    .AddDefaultTokenProviders();
-
+// ── Sunum katmanı ────────────────────────────────────────────────────────────
 builder.Services.ConfigureApplicationCookie(o =>
 {
     o.Cookie.Name = "webkoy.auth";
@@ -46,18 +32,7 @@ builder.Services.ConfigureApplicationCookie(o =>
     o.SlidingExpiration = true;
 });
 
-builder.Services.AddMemoryCache();
-builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
-builder.Services.AddSingleton<ViewCounter>();
-builder.Services.AddSingleton<HitCounter>();
-builder.Services.AddHostedService(sp => sp.GetRequiredService<HitCounter>());
-builder.Services.AddScoped<ApiKeyService>();
-builder.Services.Configure<CaptchaOptions>(builder.Configuration.GetSection(CaptchaOptions.Section));
-builder.Services.AddHttpClient<CaptchaVerifier>(c => c.Timeout = TimeSpan.FromSeconds(10));
-builder.Services.AddScoped<SiteFileService>();
-builder.Services.AddScoped<SiteProvisioner>();
-builder.Services.AddScoped<SocialService>();
-builder.Services.AddTransient<IEmailSender, EmailSender>();
+builder.Services.AddSignalR(o => o.MaximumReceiveMessageSize = platform.MaxEditableTextBytes + 64 * 1024);
 
 // İstek gövdesi: dosya içeriği + multipart başlıkları için küçük bir pay.
 builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = platform.MaxRequestBytes + 10 * 1024 * 1024);
@@ -69,7 +44,7 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("auth", ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
-    // API: anahtar başına dakikada 60 istek (Neocities kullanım kurallarıyla aynı ruhta: toplu, seyrek istekler).
+    // API: anahtar başına dakikada 60 istek.
     o.AddPolicy("api", ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.Request.Headers.Authorization.ToString() is { Length: > 0 } auth
             ? "key:" + ApiKeyService.Hash(auth)
@@ -89,11 +64,15 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 });
 
 builder.Services.AddControllersWithViews(o =>
-    o.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute()));
+{
+    o.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
+    o.Filters.Add<NotFoundExceptionFilter>();
+});
 
 var app = builder.Build();
 
-await DbInitializer.InitializeAsync(app.Services, app.Configuration);
+// Veritabanı yoksa oluştur + migration'ları uygula + yönetici hesabını ekle (Visual Studio'da F5 yeterli).
+await app.Services.InitializeDatabaseAsync();
 
 app.UseForwardedHeaders();
 
@@ -110,7 +89,7 @@ if (!app.Environment.IsDevelopment())
 app.Use(async (ctx, next) =>
 {
     ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
-    ctx.Response.Headers["X-Frame-Options"] = "DENY";
+    ctx.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
     ctx.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
     await next();
 });
@@ -121,6 +100,8 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapHub<ChatHub>("/hubs/chat");
+app.MapHub<EditorHub>("/hubs/editor");
 app.MapControllerRoute("site-profile", "site/{name}", new { controller = "Sites", action = "Profile" });
 app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
 

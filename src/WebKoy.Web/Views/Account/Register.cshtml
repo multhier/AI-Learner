@@ -1,6 +1,6 @@
 @model RegisterViewModel
-@inject Microsoft.Extensions.Options.IOptions<PlatformOptions> Opt
-@inject CaptchaVerifier Captcha
+@inject Microsoft.Extensions.Options.IOptions<WebKoy.Bll.Options.PlatformOptions> Opt
+@inject WebKoy.Bll.Abstractions.ICaptchaVerifier Captcha
 @{ ViewData["Title"] = "Site aç"; }
 <div class="row justify-content-center">
     <div class="col-md-6 col-lg-5">

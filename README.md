@@ -10,7 +10,8 @@ Kullanıcılar kaydolur, `kullanici.sitealanadi.com` adresinde bir site alır, H
 |---|---|
 | Hesap | Kayıt (site adı = kullanıcı adı, ilgi alanı etiketleri, hCaptcha), giriş, e-posta doğrulama, şifre sıfırlama, hesap kilitleme, kalıcı hesap silme |
 | Dosya yöneticisi | Çoklu dosya ve klasör yükleme, sürükle-bırak, klasör oluşturma, yeniden adlandırma ve taşıma, silme, kota çubuğu |
-| Düzenleyici | Tarayıcıda kod düzenleme (CodeMirror), Ctrl+S ile AJAX kaydetme, kaydedilmemiş değişiklik uyarısı |
+| Canlı düzenleyici (SignalR) | CodeMirror, Ctrl+S ile SignalR üzerinden kaydetme, canlı önizleme, aynı dosya başka sekmede değişince otomatik güncelleme ve **çakışma koruması** (SHA-1 temel sürüm) |
+| Destek sohbeti (SignalR) | Sağ altta konuşma paneli; kullanıcı ↔ yönetim ekibi canlı mesajlaşma, **mesajları sonradan düzenleme**, yöneticiler için `/admin/support` ekranı |
 | Yayınlama | `{site}.{SitesDomain}` adresinden sunum, `/about` → `about.html` / `about/index.html`, özel `not_found.html`, ETag/304 |
 | Topluluk | Keşfet sayfası (7 sıralama, etiket, arama), site profili, takip, beğeni, yorum, görüntülenme (IP başına günde 1) ve istek (hits) sayacı |
 | Geliştirici API'si | Site başına API anahtarı; `upload`, `create_directory`, `rename`, `delete`, `list`, `download`, `info`, `upload_hash`. Neocities API'siyle aynı sözleşme ([/developers](src/WebKoy.Web/Views/Home/Developers.cshtml)) |
@@ -21,56 +22,59 @@ Kullanıcılar kaydolur, `kullanici.sitealanadi.com` adresinde bir site alır, H
 
 Neocities'in dışarıdan gözlenebilen davranışı [REA](https://github.com/morluto/rea) ile kayıt altına alındı. Bulgular ve WebKöy ile karşılaştırması: [docs/neocities-analiz.md](docs/neocities-analiz.md). Analiz yalnızca herkese açık sayfaları kapsar; Neocities'in kaynak kodu kullanılmadı.
 
-## Mimari
+## Mimari — Soğan (Onion)
+
+Bağımlılıklar yalnızca içe doğrudur. `ArchitectureTests` bu kuralı derlenmiş assembly'ler üzerinden doğrular.
+
+| Proje | Halka | İçerik | Bağımlı olduğu |
+|---|---|---|---|
+| `WebKoy.Core` | Ortak soyutlamalar | `IEntity`, `BaseEntity`, `IRepository<T>`, `IUnitOfWork`, `BusinessException`, `PagedResult` | hiçbir proje |
+| `WebKoy.Model` | Domain | Her entity **ayrı dosyada** (`Site.cs`, `SiteFile.cs`, `ChatMessage.cs`...), enum'lar, alan kuralları (`SitePath`, `SiteNameRules`, `FileTypePolicy`, `TagRules`) | Core |
+| `WebKoy.Bll` | Application | Servis arayüzleri + uygulamaları, entity başına repository arayüzleri, `IAppUnitOfWork`, DTO'lar, altyapı portları (`IFileStorage`, `IEmailSender`, `ICaptchaVerifier`, `IHitCounter`) | Core, Model |
+| `WebKoy.Dal` | Infrastructure | `AppDbContext`, entity başına `IEntityTypeConfiguration`, repository'ler, `AppUnitOfWork`, Identity, migration'lar, `LocalFileStorage`, SMTP, hCaptcha, `DbInitializer` | Core, Model, Bll |
+| `WebKoy.Web` | Presentation (MVC) | Controller'lar, Razor view'lar, SignalR hub'ları (`ChatHub`, `EditorHub`), `UserSiteMiddleware` | Bll; Dal yalnızca kayıt (`AddDal`) ve Identity için |
+
+**Unit of Work:** repository'ler değişiklikleri izler, `IAppUnitOfWork.SaveChangesAsync()` tek seferde yazar. Kayıt ve hesap silme gibi çok adımlı işlemler `ExecuteInTransactionAsync` içinde (SQL Server retry stratejisiyle uyumlu) çalışır.
+
+**SOLID:** her servis tek iş yapar (SRP); dosya deposu gibi altyapılar arayüz arkasındadır, yeni uygulama eklemek iş kodunu değiştirmez (OCP); repository'ler ortak `EfRepository<T>` sözleşmesini korur (LSP); küçük, entity'ye özel arayüzler (ISP); controller ve hub'lar yalnızca Bll arayüzlerini bilir (DIP).
+
+Projenin adım adım hikâyesi (neden başlandı, hangi karar neden verildi) uygulamadaki **/okubeni** sayfasında Bootstrap açılır listeyle anlatılır.
 
 ```
-                 ┌────────────── webkoy.com (Panel: MVC + Identity çerezi)
+                 ┌────────────── webkoy.com (Panel: MVC + Identity çerezi + SignalR /hubs/chat, /hubs/editor)
  Tarayıcı ──► Kestrel ─┤
                  └────────────── *.webkoy.site (UserSiteMiddleware: yalnızca GET/HEAD, çerez yok)
-                                         │
-              MSSQL (kullanıcı, site, dosya meta verisi, sosyal veri)
-              IFileStorage (dosya içerikleri: yerel disk; S3/Azure Blob'a geçirilebilir)
 ```
 
-**Neden iki ayrı alan adı?** Kullanıcılar kendi JavaScript'lerini yayınlıyor. Panel ile kullanıcı siteleri aynı kayıtlı alan adında olursa, kötü niyetli bir site panel oturumlarına saldırabilir. Neocities ve GitHub Pages bu yüzden ayrı alan adı kullanır (`github.io`). Kullanıcı sitesi alan adını ayrıca [Public Suffix List](https://publicsuffix.org/submit/)'e eklemeniz önerilir. Böylece siteler birbirinin çerezlerini de okuyamaz.
-
-```
-src/WebKoy.Web
-├── Controllers/      Home (ana sayfa, keşfet), Account, Dashboard (dosya yöneticisi), Sites (profil, sosyal), Admin
-├── Data/             Entity'ler, AppDbContext, Migrations, DbInitializer (migration + admin rolü)
-├── Middleware/       UserSiteMiddleware: alt alan adından statik dosya sunumu
-├── Services/         SiteFileService (kota/tür/klasör kuralları), SitePath (güvenli yol), SiteNameRules,
-│                     FileTypePolicy, LocalFileStorage, SocialService, ViewCounter, EmailSender
-└── Views/            Razor görünümleri (Türkçe arayüz)
-tests/WebKoy.Tests    xUnit: yol güvenliği, ad kuralları, kota, klasör işlemleri, etiketler, API sözleşmesi (WebApplicationFactory)
-```
+**Neden iki ayrı alan adı?** Kullanıcılar kendi JavaScript'lerini yayınlıyor. Panel ile kullanıcı siteleri aynı kayıtlı alan adında olursa, kötü niyetli bir site panel oturumlarına saldırabilir. Neocities ve GitHub Pages bu yüzden ayrı alan adı kullanır (`github.io`). Kullanıcı sitesi alan adını ayrıca [Public Suffix List](https://publicsuffix.org/submit/)'e eklemeniz önerilir.
 
 ### Veritabanı tabloları
 
-`AspNetUsers` (Identity) · `Sites` (Name benzersiz, kullanıcı başına bir site) · `SiteFiles` (SiteId+Path benzersiz) · `Tags` / `SiteTags` · `Follows` · `Likes` · `Comments` · `Reports`
+`AspNetUsers` (Identity) · `Sites` · `SiteFiles` · `Tags` / `SiteTags` · `Follows` · `Likes` · `Comments` · `Reports` · `ChatConversations` · `ChatMessages`
 
-## Yerelde çalıştırma
+## Visual Studio ile çalıştırma (F5)
 
-Gereksinimler: .NET 8 SDK ve SQL Server (Docker ya da yerel kurulum).
+1. `WebKoy.sln`'yi Visual Studio 2022'de açın (başlangıç projesi `WebKoy.Web`).
+2. **F5**. Geliştirme bağlantısı VS ile gelen **SQL Server LocalDB**'dir (`Server=(localdb)\MSSQLLocalDB;Database=WebKoy`).
+3. Açılışta veritabanı **yoksa oluşturulur**, tüm migration'lar uygulanır, `Admin` rolü ve yönetici hesabı eklenir:
+   `admin@webkoy.local` / `Admin12345` (yalnızca `appsettings.Development.json` → `Seed`; üretimde boş bırakın).
+4. Panel: <http://localhost:5080> · Kullanıcı siteleri: `http://<siteadi>.sites.localhost:5080`
+
+## Komut satırıyla çalıştırma
 
 ```bash
-# 1) SQL Server
+# SQL Server (LocalDB yoksa, ör. Linux/macOS)
 docker run -d --name wk-sql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=WebKoy_Dev_123!' -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+export ConnectionStrings__Default="Server=localhost,1433;Database=WebKoy;User Id=sa;Password=WebKoy_Dev_123!;TrustServerCertificate=True"
 
-# 2) Uygulama (migration'lar açılışta otomatik uygulanır)
-cd src/WebKoy.Web
-dotnet run
+cd src/WebKoy.Web && dotnet run
 ```
 
-- Panel: <http://localhost:5080>
-- Kullanıcı siteleri: `http://<siteadi>.sites.localhost:5080`. Chrome, Edge ve Firefox `*.localhost` adreslerini otomatik olarak 127.0.0.1'e yönlendirir.
-- `admin@example.com` ile kayıt olan kişi yönetici olur (`appsettings.Development.json` → `Platform:AdminEmails`).
+Tümünü Docker ile: `docker compose up --build` → <http://localhost:8080>
 
-Tümünü Docker ile çalıştırmak için: `docker compose up --build` → <http://localhost:8080>
+Testler: `dotnet test` (birim, entegrasyon, mimari ve sohbet testleri)
 
-Testler: `dotnet test`
-
-Yeni migration: `dotnet ef migrations add <Ad> -p src/WebKoy.Web -o Data/Migrations`
+Yeni migration: `dotnet ef migrations add <Ad> -p src/WebKoy.Dal -s src/WebKoy.Dal -o Migrations`
 
 ## Yayına alma kontrol listesi
 

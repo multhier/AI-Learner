@@ -1,4 +1,4 @@
-using WebKoy.Web.Services;
+using WebKoy.Model.Rules;
 
 namespace WebKoy.Tests;
 

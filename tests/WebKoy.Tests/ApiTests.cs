@@ -5,8 +5,9 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using WebKoy.Web.Data;
-using WebKoy.Web.Services;
+using WebKoy.Bll.Services.Interfaces;
+using WebKoy.Dal.Context;
+using WebKoy.Model.Entities;
 
 namespace WebKoy.Tests;
 
@@ -34,11 +35,12 @@ public sealed class ApiTests : IClassFixture<ApiTests.Factory>
         {
             using var scope = Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var site = new Site { Name = name, Owner = new ApplicationUser { UserName = name, Email = $"{name}@example.com" } };
+            var owner = new AppUser { UserName = name, Email = $"{name}@example.com" };
+            var site = new Site { Name = name, Owner = owner };
             db.Sites.Add(site);
             await db.SaveChangesAsync();
-            await scope.ServiceProvider.GetRequiredService<SiteFileService>().SaveTextAsync(site, "index.html", "<h1>hi</h1>");
-            var key = await scope.ServiceProvider.GetRequiredService<ApiKeyService>().RegenerateAsync(site);
+            await scope.ServiceProvider.GetRequiredService<ISiteFileService>().SaveTextAsync(site, "index.html", "<h1>hi</h1>");
+            var key = await scope.ServiceProvider.GetRequiredService<IApiKeyService>().RegenerateAsync(owner.Id);
             return (key, site.Id);
         }
     }

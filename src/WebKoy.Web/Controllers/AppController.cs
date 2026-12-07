@@ -1,37 +1,33 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
-using WebKoy.Web.Data;
-using WebKoy.Web.Models;
-using WebKoy.Web.Services;
+using WebKoy.Bll.Common;
+using WebKoy.Core.Exceptions;
 
 namespace WebKoy.Web.Controllers;
 
+/// <summary>Panel controller'larının ortak yardımcıları. İş mantığı içermez; Bll servislerini çağırır.</summary>
 public abstract class AppController : Controller
 {
     protected string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
+    protected string RequiredUserId => UserId ?? throw new UnauthorizedAccessException();
+    protected bool IsAdmin => User.IsInRole(Roles.Admin);
 
     protected void Flash(string message, bool error = false) =>
         TempData[error ? "Error" : "Success"] = message;
 
-    protected static IQueryable<SiteCardViewModel> ToCards(IQueryable<Site> q, PlatformOptions opt) =>
-        q.Select(s => new SiteCardViewModel
-        {
-            Name = s.Name,
-            Title = s.Title,
-            Description = s.Description,
-            Views = s.Views,
-            Hits = s.Hits,
-            Followers = s.Followers.Count,
-            Likes = s.Likes.Count,
-            UpdatedAt = s.UpdatedAt,
-            Tags = s.Tags.Select(t => t.Tag.Name).ToList(),
-        });
-
-    protected static List<SiteCardViewModel> WithUrls(List<SiteCardViewModel> cards, PlatformOptions opt)
+    /// <summary>İş kuralı hatalarını (BusinessException) kullanıcıya flash mesajı olarak gösterir.</summary>
+    protected async Task<bool> TryRun(Func<Task> action)
     {
-        foreach (var c in cards) c.Url = opt.SiteUrl(c.Name);
-        return cards;
+        try
+        {
+            await action();
+            return true;
+        }
+        catch (NotFoundException) { throw; }
+        catch (BusinessException ex)
+        {
+            Flash(ex.Message, error: true);
+            return false;
+        }
     }
 }

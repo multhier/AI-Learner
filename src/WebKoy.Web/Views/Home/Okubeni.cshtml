@@ -1,0 +1,257 @@
+@{
+    ViewData["Title"] = "Okubeni";
+    // Her adım: (başlık, rozet, HTML içerik). Accordion bunları sırayla açılır/kapanır liste olarak gösterir.
+}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="mb-1">Okubeni</h1>
+        <p class="text-muted mb-0">WebKöy'ün nasıl yapıldığı — neden başladık, sonra ne yaptık, hangi kararı neden verdik. Adımlara tıklayarak açın.</p>
+    </div>
+    <div class="btn-group btn-group-sm">
+        <button class="btn btn-outline-secondary" type="button" id="openAll">Hepsini aç</button>
+        <button class="btn btn-outline-secondary" type="button" id="closeAll">Hepsini kapat</button>
+    </div>
+</div>
+
+<div class="alert alert-success">
+    <strong>Kısaca:</strong> WebKöy, Neocities benzeri ücretsiz statik site barındırma platformudur.
+    ASP.NET Core 8 MVC + MS SQL Server ile yazıldı; <strong>Soğan (Onion) mimarisi</strong>nde
+    <code>Core → Model → Bll → Dal → Web</code> katmanlarına ayrıldı, <strong>Unit of Work</strong> ve <strong>SOLID</strong>
+    ilkelerine göre düzenlendi, <strong>SignalR</strong> ile canlı sohbet ve canlı düzenleme eklendi.
+</div>
+
+<div class="accordion mb-5" id="steps">
+
+    <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#s1">
+            <span class="badge bg-success me-2">1</span> Neden başladık? — İstek ve hedef
+        </button></h2>
+        <div id="s1" class="accordion-collapse collapse show">
+            <div class="accordion-body">
+                <p>İlk istek: <em>"Neocities gibi bir site yapmak istiyorum, ama ASP.NET Core MVC ve MSSQL ile."</em>
+                Ardından önemli bir bilgi geldi: <em>"Yazılımcıyım, insanların kullanacağı bir platform olarak yayına almak istiyorum."</em></p>
+                <p>Bu ikinci cümle her şeyi değiştirdi. Bir demo değil, gerçek kullanıcıların HTML/CSS/JS yükleyeceği bir platform yapılacaktı. Bu yüzden ilk günden şunlar zorunlu kabul edildi:</p>
+                <ul>
+                    <li><strong>Güvenlik izolasyonu:</strong> Kullanıcı siteleri panelden <em>ayrı bir alan adında</em> (<code>ali.webkoy.site</code>) sunulur. Böylece bir kullanıcının JavaScript'i panelin oturum çerezini çalamaz.</li>
+                    <li><strong>Kota ve sınırlar:</strong> Site başına 1 GB, dosya başına 100 MB, en fazla 10.000 dosya; izinli dosya türleri listesi.</li>
+                    <li><strong>Kötüye kullanım önlemleri:</strong> Hız sınırlama (rate limiting), CAPTCHA, şikayet ve askıya alma.</li>
+                    <li><strong>Güvenli yol işleme:</strong> <code>../</code>, gizli dosyalar ve tuhaf karakterler reddedilir (<code>SitePath</code>).</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#s2">
+            <span class="badge bg-success me-2">2</span> İlk sürüm — tek projelik MVC uygulaması
+        </button></h2>
+        <div id="s2" class="accordion-collapse collapse">
+            <div class="accordion-body">
+                <p>Önce çalışan bir ürün çıkarmak için her şey tek bir <code>WebKoy.Web</code> projesinde yazıldı:</p>
+                <ol>
+                    <li>Kayıt olunca kullanıcı adı = site adı = alt alan adı olacak şekilde site açılır, başlangıç dosyaları (<code>index.html</code>, <code>style.css</code>, <code>not_found.html</code>) oluşturulur.</li>
+                    <li>Panelde dosya yöneticisi: yükleme (sürükle-bırak), klasör, yeniden adlandırma, silme, tarayıcı içi kod düzenleyici.</li>
+                    <li><code>UserSiteMiddleware</code>: <code>{site}.{SitesDomain}</code> isteklerini yakalar, <code>/blog</code> → <code>blog/index.html</code> çözümler, ETag/304 ve özel 404 sayfası destekler.</li>
+                    <li>Keşfet sayfası (sıralama, etiket, arama), takip/beğeni/yorum, şikayet ve yönetim paneli.</li>
+                </ol>
+                <p class="mb-0 text-muted small">Bu sürüm çalışıyordu ama controller'lar doğrudan <code>DbContext</code> kullanıyordu — test etmesi ve büyütmesi zor bir yapı. Bu borç 6. adımda ödendi.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#s3">
+            <span class="badge bg-success me-2">3</span> REA ile tersine mühendislik — Neocities'te ne var, bizde ne eksik?
+        </button></h2>
+        <div id="s3" class="accordion-collapse collapse">
+            <div class="accordion-body">
+                <p><strong>Neden?</strong> "Neocities gibi" demek belirsizdir. Gerçek davranışı tahmin etmek yerine ölçmek için
+                <a href="https://github.com/morluto/rea" target="_blank" rel="noopener">REA</a> (<code>npx rea-agents setup</code>) kullanıldı.</p>
+                <p><strong>Nasıl?</strong> REA'nın tarayıcı senaryosu yakalama aracıyla neocities.org'un herkese açık sayfaları (ana sayfa, keşfet, kayıt formu, API belgeleri) gezildi; ağ istekleri, form alanları ve yanıt biçimleri kaydedildi (<code>docs/rea-neocities-scenario.json</code>). Bulgular <code>docs/neocities-analiz.md</code> dosyasına yazıldı.</p>
+                <p><strong>Bulunan eksikler ve eklenenler:</strong></p>
+                <ul>
+                    <li>Neocities uyumlu <strong>geliştirici API'si</strong> (Bearer anahtar, <code>upload</code>, <code>delete</code>, <code>rename</code>, <code>list</code>, <code>info</code>, <code>upload_hash</code>, <code>download</code>; <code>error_type</code> içeren JSON hatalar).</li>
+                    <li><strong>views</strong> (IP başına günde bir) ve <strong>hits</strong> (her istek, bellekte toplanıp 10 sn'de bir topluca yazılır) ayrımı.</li>
+                    <li>Dosyaların <strong>SHA-1</strong> özeti — aynı içerik yeniden yüklenince "güncellendi" sayılmaz.</li>
+                    <li>Kayıtta <strong>hCaptcha</strong>, <strong>şifre sıfırlama</strong>, e-posta doğrulama, etiketler (en fazla 5).</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#s4">
+            <span class="badge bg-primary me-2">4</span> Soğan mimarisine geçiş — neden ve nasıl?
+        </button></h2>
+        <div id="s4" class="accordion-collapse collapse">
+            <div class="accordion-body">
+                <p><strong>Neden?</strong> İş kuralları (kota, dosya türü, çakışma) veritabanı koduna karışmıştı. Soğan mimarisinde <em>bağımlılıklar hep içe doğrudur</em>: iş kuralları hiçbir altyapıyı tanımaz, altyapı iş katmanının tanımladığı arayüzleri uygular. Böylece SQL Server'ı, dosya deposunu (yerel disk → S3) ya da e-posta servisini iş koduna dokunmadan değiştirebiliriz.</p>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle">
+                        <thead class="table-light"><tr><th>Proje</th><th>Halka</th><th>İçerik</th><th>Bağımlı olduğu</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>WebKoy.Core</code></td><td>Ortak soyutlamalar</td><td><code>IEntity</code>, <code>BaseEntity</code>, <code>IRepository</code>, <code>IUnitOfWork</code>, <code>BusinessException</code>, <code>PagedResult</code></td><td>hiçbir proje</td></tr>
+                            <tr><td><code>WebKoy.Model</code></td><td>Domain</td><td>Her entity <strong>ayrı dosyada</strong>; enum'lar; alan kuralları (<code>SitePath</code>, <code>SiteNameRules</code>, <code>FileTypePolicy</code>, <code>TagRules</code>)</td><td>Core</td></tr>
+                            <tr><td><code>WebKoy.Bll</code></td><td>Application</td><td>Servis arayüzleri + uygulamaları, repository arayüzleri, <code>IAppUnitOfWork</code>, DTO'lar, altyapı portları (<code>IFileStorage</code>, <code>IEmailSender</code>...)</td><td>Core, Model</td></tr>
+                            <tr><td><code>WebKoy.Dal</code></td><td>Infrastructure</td><td><code>AppDbContext</code>, entity başına <code>IEntityTypeConfiguration</code>, repository'ler, <code>AppUnitOfWork</code>, Identity, migration'lar, disk/e-posta/CAPTCHA</td><td>Core, Model, Bll</td></tr>
+                            <tr><td><code>WebKoy.Web</code></td><td>Presentation (MVC)</td><td>Controller'lar, view'lar, SignalR hub'ları, middleware</td><td>Bll; Dal <em>yalnızca</em> kayıt (<code>AddDal</code>) ve Identity için</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="mb-0">Bu kural bir testle de korunuyor: <code>ArchitectureTests</code> derlenmiş assembly referanslarını okuyup, örneğin Bll'nin Dal'a ya da EF Core'a bağımlı olmadığını doğrular.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#s5">
+            <span class="badge bg-primary me-2">5</span> Model katmanı — neden her entity ayrı dosyada?
+        </button></h2>
+        <div id="s5" class="accordion-collapse collapse">
+            <div class="accordion-body">
+                <p>İlk sürümde tüm sınıflar tek bir <code>Entities.cs</code> dosyasındaydı. Bu, <strong>Tek Sorumluluk İlkesi</strong>'ne (SRP) aykırıdır: bir dosyanın değişmek için tek bir nedeni olmalı. Şimdi her entity kendi dosyasında:</p>
+                <p><code>AppUser.cs</code>, <code>Site.cs</code>, <code>SiteFile.cs</code>, <code>Tag.cs</code>, <code>SiteTag.cs</code>, <code>Follow.cs</code>, <code>Like.cs</code>, <code>Comment.cs</code>, <code>Report.cs</code>, <code>ChatConversation.cs</code>, <code>ChatMessage.cs</code> ve <code>Enums/ReportReason.cs</code>.</p>
+                <p class="mb-0">Aynı ilke EF eşlemelerine de uygulandı: Dal'da her entity için ayrı bir <code>...Configuration.cs</code> var; <code>AppDbContext</code> bunları <code>ApplyConfigurationsFromAssembly</code> ile otomatik bulur. View model'ler de Web'de tek tek dosyalara ayrıldı.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#s6">
+            <span class="badge bg-primary me-2">6</span> Unit of Work — değişiklikler tek seferde, tek işlemde
+        </button></h2>
+        <div id="s6" class="accordion-collapse collapse">
+            <div class="accordion-body">
+                <p>Repository'ler (<code>ISiteRepository</code>, <code>ISiteFileRepository</code>, <code>IChatMessageRepository</code>...) değişiklikleri yalnızca <em>izler</em>, kaydetmez. Kaydetme kararı <code>IAppUnitOfWork.SaveChangesAsync()</code>'tedir. Tüm repository'ler istek boyunca aynı <code>DbContext</code>'i paylaşır.</p>
+                <p>Birden çok adımın "ya hep ya hiç" olması gereken yerlerde <code>ExecuteInTransactionAsync</code> kullanılır. Örnek — kayıt:</p>
+<pre class="bg-light p-2 rounded small"><code>await uow.ExecuteInTransactionAsync(async ct =>
+{
+    await users.CreateAsync(user, password);   // Identity (aynı DbContext)
+    await uow.Sites.AddAsync(site, ct);
+    await uow.SaveChangesAsync(ct);
+    await provisioner.ProvisionAsync(site);    // başlangıç dosyaları
+    await tags.ReplaceTagsAsync(site, tags);
+    await uow.SaveChangesAsync(ct);
+});                                            // hata → hiçbiri kalıcı olmaz</code></pre>
+                <p class="mb-0">SQL Server bağlantısı <code>EnableRetryOnFailure</code> ile kurulduğu için transaction bir <em>execution strategy</em> içinde açılır; geçici ağ hatalarında tüm işlem baştan güvenle tekrarlanır.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#s7">
+            <span class="badge bg-primary me-2">7</span> SOLID ilkeleri projede nerede?
+        </button></h2>
+        <div id="s7" class="accordion-collapse collapse">
+            <div class="accordion-body">
+                <dl class="mb-0">
+                    <dt>S — Single Responsibility</dt>
+                    <dd>Her servis tek iş yapar: <code>SiteFileService</code> dosya kuralları, <code>TagService</code> etiketler, <code>AccountService</code> hesap yaşam döngüsü, <code>ChatService</code> sohbet. Her entity ve her EF eşlemesi ayrı dosyada.</dd>
+                    <dt>O — Open/Closed</dt>
+                    <dd>Dosyaları S3'e taşımak için yeni bir <code>IFileStorage</code> uygulaması yazıp DI kaydını değiştirmek yeterli; iş kodu değişmez.</dd>
+                    <dt>L — Liskov Substitution</dt>
+                    <dd>Tüm repository'ler <code>EfRepository&lt;T&gt;</code>'den türer ve <code>IRepository&lt;T&gt;</code> sözleşmesini bozmadan genişletir.</dd>
+                    <dt>I — Interface Segregation</dt>
+                    <dd>Tek dev "IRepository" yerine her entity için küçük, amaca özel arayüzler: <code>IFollowRepository.ExistsAsync</code>, <code>IChatConversationRepository.CountUnreadByStaffAsync</code>...</dd>
+                    <dt>D — Dependency Inversion</dt>
+                    <dd>Controller'lar ve hub'lar yalnızca Bll arayüzlerini (<code>ISiteService</code>, <code>IChatService</code>...) bilir. Bll, altyapıyı arayüzlerle tanımlar; Dal uygular.</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#s8">
+            <span class="badge bg-warning text-dark me-2">8</span> SignalR #1 — Sağ alttaki konuşma paneli
+        </button></h2>
+        <div id="s8" class="accordion-collapse collapse">
+            <div class="accordion-body">
+                <p><strong>Neden?</strong> Kullanıcılar sorun yaşadığında e-posta yerine anında yazabilsin, yönetim ekibi anında yanıt versin.</p>
+                <ol>
+                    <li>Giriş yapan her kullanıcının sağ altında <strong>"💬 Bize yazın"</strong> düğmesi var. Paneli açınca <code>ChatHub.LoadMine()</code> geçmişi getirir.</li>
+                    <li>Mesaj <code>ChatHub.Send()</code> ile gider; <code>ChatService</code> doğrular (boş olamaz, en fazla 2000 karakter), kaydeder ve hub mesajı hem kullanıcının tüm sekmelerine hem de <code>staff</code> grubundaki yöneticilere iletir.</li>
+                    <li><strong>Düzenleme:</strong> Kendi mesajınızın altındaki "✏️ Düzenle" ile metni değiştirirsiniz. Sunucu yalnızca mesajın yazarına izin verir, <code>EditedAt</code> kaydeder ve <code>MessageEdited</code> olayı ile herkesin ekranında mesaj anında güncellenir ("düzenlendi" etiketiyle).</li>
+                    <li>Yöneticiler <a href="/admin/support">Yönetim → Destek sohbetleri</a> ekranında tüm konuşmaları, okunmamış sayılarıyla canlı görür ve yanıtlar.</li>
+                    <li>Mesajlar her zaman <code>textContent</code> ile ekrana yazılır — HTML/JS enjeksiyonu yapılamaz.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#s9">
+            <span class="badge bg-warning text-dark me-2">9</span> SignalR #2 — Canlı dosya düzenleme ve çakışma koruması
+        </button></h2>
+        <div id="s9" class="accordion-collapse collapse">
+            <div class="accordion-body">
+                <p><strong>Neden?</strong> Kullanıcı aynı dosyayı iki sekmede (ya da telefonda ve bilgisayarda) açıp birinde kaydederse, diğerindeki eski metin yeni sürümün üzerine yazabilirdi.</p>
+                <ol>
+                    <li>Düzenleyici açılınca dosyanın <strong>SHA-1</strong> özeti "temel sürüm" olarak saklanır ve <code>EditorHub.JoinSite()</code> ile sitenin grubuna katılınır.</li>
+                    <li><kbd>Ctrl+S</kbd> → <code>EditorHub.Save(path, içerik, temelSha1)</code>. Sunucudaki dosya o sürümden farklıysa kaydetmez, <em>çakışma</em> döner: "Son sürümü yükle" ya da "Benimkini kaydet" seçeneği çıkar.</li>
+                    <li>Kaydedilince diğer sekmelere <code>FileSaved</code> gider: değişiklik yapmamış sekme yeni içeriği otomatik yükler; değişiklik yapmış sekme uyarılır.</li>
+                    <li>Sağdaki <strong>canlı önizleme</strong> her kayıtta (dosya yükleme/silme dahil) kendini yeniler.</li>
+                    <li>SignalR bağlantısı kurulamazsa düzenleyici aynı kurallarla klasik HTTP POST'a (<code>/dashboard/save</code>) düşer.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#s10">
+            <span class="badge bg-info text-dark me-2">10</span> Visual Studio'da F5 → MSSQL veritabanı kendiliğinden oluşur
+        </button></h2>
+        <div id="s10" class="accordion-collapse collapse">
+            <div class="accordion-body">
+                <ol>
+                    <li><code>WebKoy.sln</code>'yi Visual Studio 2022'de açın. Başlangıç projesi <code>WebKoy.Web</code>'dir.</li>
+                    <li><kbd>F5</kbd>'e basın. <code>appsettings.Development.json</code> bağlantısı VS ile gelen <strong>SQL Server LocalDB</strong>'yi gösterir: <code>Server=(localdb)\MSSQLLocalDB;Database=WebKoy</code>.</li>
+                    <li>Açılışta <code>DbInitializer</code> çalışır: veritabanı yoksa <strong>oluşturur</strong>, Dal'daki tüm migration'ları uygular, <code>Admin</code> rolünü ve yönetici hesabını ekler.</li>
+                    <li>Giriş: <code>admin@@webkoy.local</code> / <code>Admin12345</code> (yalnızca geliştirme ortamı; üretimde <code>Seed</code> ayarını boş bırakın).</li>
+                    <li>Kullanıcı siteleri: <code>http://SITEADI.sites.localhost:5080</code> (Chrome/Edge <code>*.localhost</code>'u otomatik çözer).</li>
+                </ol>
+                <p class="mb-0 small text-muted">Tam SQL Server kullanmak için yalnızca <code>ConnectionStrings:Default</code>'u değiştirin. Docker ile: <code>docker compose up</code>.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#s11">
+            <span class="badge bg-secondary me-2">11</span> Test ve doğrulama
+        </button></h2>
+        <div id="s11" class="accordion-collapse collapse">
+            <div class="accordion-body">
+                <ul class="mb-0">
+                    <li><strong>Birim testleri:</strong> <code>SitePath</code> güvenliği, <code>SiteFileService</code> (kota, tür, klasör, çakışma), sosyal işlemler, sohbet (yalnızca yazar düzenler).</li>
+                    <li><strong>Entegrasyon testleri:</strong> <code>WebApplicationFactory</code> ile API uçları ve kullanıcı sitesi sunumu.</li>
+                    <li><strong>Mimari testi:</strong> katman bağımlılık yönü.</li>
+                    <li><strong>Uçtan uca:</strong> gerçek SQL Server (Docker) ile boş veritabanından açılış, kayıt, SignalR sohbet ve mesaj düzenleme, iki sekmede canlı düzenleme ve çakışma — gerçek bir tarayıcıda (Playwright) denendi.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="accordion-item">
+        <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#s12">
+            <span class="badge bg-dark me-2">12</span> Yayına almadan önce — sıradaki adımlar
+        </button></h2>
+        <div id="s12" class="accordion-collapse collapse">
+            <div class="accordion-body">
+                <ul class="mb-0">
+                    <li>Kullanıcı siteleri için ayrı bir alan adı + joker (<code>*.webkoy.site</code>) TLS sertifikası.</li>
+                    <li>SMTP ve hCaptcha anahtarlarını ortam değişkeni/gizli anahtar yöneticisinden verin.</li>
+                    <li>Birden çok sunucuya çıkılırsa: dosyalar için nesne deposu (<code>IFileStorage</code>), SignalR için Redis backplane ya da Azure SignalR.</li>
+                    <li>Yedekleme: SQL Server yedeği + dosya deposu yedeği.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    document.getElementById('openAll').addEventListener('click', () =>
+        document.querySelectorAll('#steps .accordion-collapse').forEach(el => bootstrap.Collapse.getOrCreateInstance(el, { toggle: false }).show()));
+    document.getElementById('closeAll').addEventListener('click', () =>
+        document.querySelectorAll('#steps .accordion-collapse').forEach(el => bootstrap.Collapse.getOrCreateInstance(el, { toggle: false }).hide()));
+</script>
+}

@@ -11,52 +11,126 @@
     };
 }
 @section Head {
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+    <link rel="stylesheet" href="~/lib/codemirror/codemirror.css" />
 }
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
     <h4 class="mb-0 text-break">@Model.Path</h4>
-    <div class="d-flex gap-2 align-items-center">
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+        <span id="live" class="badge bg-secondary" title="SignalR bağlantısı">çevrimdışı</span>
         <span id="status" class="small text-muted"></span>
         <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-dir="@SitePath.Parent(Model.Path)">Geri</a>
         <a class="btn btn-outline-secondary btn-sm" href="@Model.SiteUrl" target="_blank" rel="noopener">Görüntüle ↗</a>
         <button class="btn btn-wk btn-sm" id="save">Kaydet (Ctrl+S)</button>
     </div>
 </div>
-<form id="editForm" asp-action="Save" method="post">
-    <input type="hidden" name="path" value="@Model.Path" />
-    <textarea id="content" name="content" class="form-control font-monospace" rows="25" spellcheck="false">@Model.Content</textarea>
-</form>
+<div id="conflict" class="alert alert-warning d-none">
+    Bu dosya başka bir sekmede/cihazda değiştirildi.
+    <button class="btn btn-sm btn-warning ms-2" id="reload">Son sürümü yükle</button>
+    <button class="btn btn-sm btn-outline-danger ms-1" id="overwrite">Benimkini kaydet (üzerine yaz)</button>
+</div>
+<div class="row g-3">
+    <div class="col-lg-7 editor-wrap">
+        <form id="editForm" asp-action="Save" method="post">
+            <input type="hidden" name="path" value="@Model.Path" />
+            <input type="hidden" name="baseSha1" id="baseSha1" value="@Model.Sha1" />
+            <textarea id="content" name="content" class="form-control font-monospace" rows="25" spellcheck="false">@Model.Content</textarea>
+        </form>
+    </div>
+    <div class="col-lg-5">
+        <div class="small text-muted mb-1">Canlı önizleme — her kayıtta (bu sekmede ya da başka bir yerde) kendini yeniler.</div>
+        <iframe id="preview" src="@Model.SiteUrl" sandbox="allow-scripts allow-same-origin allow-forms" title="Önizleme"></iframe>
+    </div>
+</div>
 
 @section Scripts {
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/markdown/markdown.min.js"></script>
+<script src="~/lib/codemirror/codemirror.js"></script>
+<script src="~/lib/codemirror/mode/xml/xml.js"></script>
+<script src="~/lib/codemirror/mode/javascript/javascript.js"></script>
+<script src="~/lib/codemirror/mode/css/css.js"></script>
+<script src="~/lib/codemirror/mode/htmlmixed/htmlmixed.js"></script>
+<script src="~/lib/codemirror/mode/markdown/markdown.js"></script>
 <script>
 (() => {
+    const path = @Json.Serialize(Model.Path);
+    const previewUrl = @Json.Serialize(Model.SiteUrl);
     const textarea = document.getElementById('content');
     const status = document.getElementById('status');
+    const live = document.getElementById('live');
     const form = document.getElementById('editForm');
+    const baseSha1 = document.getElementById('baseSha1');
+    const conflict = document.getElementById('conflict');
+    const preview = document.getElementById('preview');
     const editor = window.CodeMirror
         ? CodeMirror.fromTextArea(textarea, { mode: '@mode', lineNumbers: true, lineWrapping: true, indentUnit: 2, tabSize: 2 })
         : null;
+    const getText = () => editor ? editor.getValue() : textarea.value;
+    const setText = t => editor ? editor.setValue(t) : (textarea.value = t);
     let dirty = false;
-    if (editor) editor.on('change', () => { dirty = true; status.textContent = 'Kaydedilmemiş değişiklikler'; });
-    else textarea.addEventListener('input', () => { dirty = true; status.textContent = 'Kaydedilmemiş değişiklikler'; });
+    const markDirty = () => { dirty = true; status.textContent = 'Kaydedilmemiş değişiklikler'; };
+    if (editor) editor.on('change', markDirty); else textarea.addEventListener('input', markDirty);
 
-    async function save() {
-        if (editor) editor.save();
-        status.textContent = 'Kaydediliyor...';
-        const res = await fetch(form.action, { method: 'POST', body: new FormData(form) });
-        const data = await res.json().catch(() => ({ ok: false, error: 'Sunucu hatası' }));
-        if (data.ok) { dirty = false; status.textContent = 'Kaydedildi ✓'; }
-        else status.textContent = 'Hata: ' + data.error;
+    const refreshPreview = () => { preview.src = previewUrl + (previewUrl.includes('?') ? '&' : '?') + '_=' + Date.now(); };
+
+    // ── SignalR: canlı kaydetme, başka sekmelerdeki değişiklikleri alma ──
+    const connection = window.signalR
+        ? new signalR.HubConnectionBuilder().withUrl('/hubs/editor').withAutomaticReconnect().build()
+        : null;
+    const isLive = () => connection && connection.state === 'Connected';
+
+    if (connection) {
+        connection.on('FileSaved', (changedPath, sha1) => {
+            refreshPreview();
+            if (changedPath !== path && changedPath !== null) return;
+            if (sha1 && sha1 === baseSha1.value) return;
+            if (!dirty && changedPath === path) { loadLatest(); status.textContent = 'Başka bir yerde kaydedildi, güncellendi ✓'; }
+            else if (changedPath === path) conflict.classList.remove('d-none');
+        });
+        const online = async () => { live.textContent = 'canlı'; live.className = 'badge bg-success'; await connection.invoke('JoinSite'); };
+        connection.onreconnecting(() => { live.textContent = 'yeniden bağlanıyor'; live.className = 'badge bg-warning text-dark'; });
+        connection.onreconnected(online);
+        connection.onclose(() => { live.textContent = 'çevrimdışı'; live.className = 'badge bg-secondary'; });
+        connection.start().then(online).catch(() => {});
     }
-    document.getElementById('save').addEventListener('click', save);
+
+    async function loadLatest() {
+        const file = await connection.invoke('Load', path);
+        setText(file.content);
+        baseSha1.value = file.sha1 || '';
+        dirty = false;
+        conflict.classList.add('d-none');
+    }
+
+    async function save(force) {
+        status.textContent = 'Kaydediliyor...';
+        const content = getText();
+        const base = force ? '' : baseSha1.value;
+        let r;
+        if (isLive()) {
+            r = await connection.invoke('Save', path, content, base);
+        } else { // yedek: klasik HTTP POST
+            if (editor) editor.save();
+            const fd = new FormData(form);
+            fd.set('content', content); fd.set('baseSha1', base);
+            const res = await fetch(form.action, { method: 'POST', body: fd });
+            r = await res.json().catch(() => ({ ok: false, error: 'Sunucu hatası' }));
+        }
+        if (r.ok) {
+            dirty = false;
+            baseSha1.value = r.sha1;
+            conflict.classList.add('d-none');
+            status.textContent = 'Kaydedildi ✓ (' + r.storage + ')';
+            refreshPreview();
+        } else if (r.conflict) {
+            conflict.classList.remove('d-none');
+            status.textContent = 'Çakışma: kaydedilmedi';
+        } else status.textContent = 'Hata: ' + r.error;
+    }
+
+    document.getElementById('save').addEventListener('click', () => save(false));
+    document.getElementById('overwrite').addEventListener('click', () => save(true));
+    document.getElementById('reload').addEventListener('click', loadLatest);
     document.addEventListener('keydown', e => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(false); }
     });
     window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 })();

@@ -1,8 +1,8 @@
-@model SiteProfileViewModel
+@model SiteProfileDto
 @{
     ViewData["Title"] = Model.Site.Title ?? Model.Site.Name;
     var signedIn = User.Identity?.IsAuthenticated == true;
-    var isAdmin = User.IsInRole(DbInitializer.AdminRole);
+    var isAdmin = User.IsInRole(Roles.Admin);
 }
 <div class="row g-4">
     <div class="col-lg-8">

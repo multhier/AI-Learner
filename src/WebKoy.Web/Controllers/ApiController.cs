@@ -1,10 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
-using WebKoy.Web.Data;
-using WebKoy.Web.Middleware;
-using WebKoy.Web.Services;
+using WebKoy.Bll.Common;
+using WebKoy.Bll.Dtos;
+using WebKoy.Bll.Services.Interfaces;
+using WebKoy.Core.Exceptions;
+using WebKoy.Model.Entities;
+using WebKoy.Model.Rules;
+using WebKoy.Web.Infrastructure;
 
 namespace WebKoy.Web.Controllers;
 
@@ -14,7 +17,7 @@ namespace WebKoy.Web.Controllers;
 /// {"result":"success"|"error", ...}. 400 istek hatası, 403 kimlik hatası, 404 bilinmeyen uç nokta.
 /// </summary>
 [ApiController, Route("api"), IgnoreAntiforgeryToken, EnableRateLimiting("api")]
-public class ApiController(AppDbContext db, ApiKeyService keys, SiteFileService files, IFileStorage storage) : ControllerBase
+public class ApiController(IApiKeyService keys, ISiteFileService files, ISiteService sites) : ControllerBase
 {
     private Site? _site;
 
@@ -38,7 +41,7 @@ public class ApiController(AppDbContext db, ApiKeyService keys, SiteFileService 
         var site = await AuthenticateAsync();
         if (site is null) return InvalidAuth();
         try { return await action(site); }
-        catch (SiteFileException ex) { return Error(400, ex.ErrorType, ex.Message); }
+        catch (BusinessException ex) { return Error(400, ex.ErrorType, ex.Message); }
     }
 
     [HttpPost("upload")]
@@ -50,10 +53,7 @@ public class ApiController(AppDbContext db, ApiKeyService keys, SiteFileService 
         // Neocities gibi: form alanının adı hedef yoldur.
         var items = form.Files.Select(f => new UploadItem(f.Name, f.Length, f.OpenReadStream)).ToList();
         var result = await files.UploadAsync(site, "", items, HttpContext.RequestAborted);
-        var message = result.Written == 0
-            ? "dosya(lar) zaten güncel"
-            : "dosya(lar) başarıyla yüklendi";
-        return Ok(new { result = "success", message });
+        return Ok(new { result = "success", message = result.Written == 0 ? "dosya(lar) zaten güncel" : "dosya(lar) başarıyla yüklendi" });
     });
 
     [HttpPost("create_directory")]
@@ -83,7 +83,7 @@ public class ApiController(AppDbContext db, ApiKeyService keys, SiteFileService 
     [HttpGet("list")]
     public Task<IActionResult> List([FromQuery] string? path) => Run(async site =>
     {
-        var dir = SiteFileService.RequirePath(path, allowRoot: true);
+        var dir = SitePath.Normalize(path) ?? throw new BusinessException("Geçersiz dosya yolu.", "invalid_path");
         var list = dir.Length == 0 ? await files.ListAllAsync(site.Id) : await files.ListAsync(site.Id, dir);
         return Ok(new
         {
@@ -98,14 +98,14 @@ public class ApiController(AppDbContext db, ApiKeyService keys, SiteFileService 
     public Task<IActionResult> Download([FromQuery] string? path) => Run(async site =>
     {
         if (string.IsNullOrWhiteSpace(path)) return Error(400, "missing_path", "path parametresi gerekli");
-        var p = SiteFileService.RequirePath(path);
+        var p = SitePath.Normalize(path) ?? throw new BusinessException("Geçersiz dosya yolu.", "invalid_path");
         var file = await files.FindAsync(site.Id, p);
         if (file is null || file.IsDirectory) return Error(400, "missing_file", "dosya bulunamadı");
-        var stream = storage.OpenRead(site.Id, p);
+        var stream = files.OpenRead(site.Id, p);
         if (stream is null) return Error(400, "missing_file", "dosya bulunamadı");
 
         Response.Headers[HeaderNames.CacheControl] = "private, no-store";
-        return File(stream, UserSiteMiddleware.ContentTypeFor(p),
+        return File(stream, ContentTypes.For(p),
             lastModified: new DateTimeOffset(DateTime.SpecifyKind(file.UpdatedAt, DateTimeKind.Utc)),
             entityTag: new EntityTagHeaderValue($"\"{file.Sha1}\""));
     });
@@ -116,9 +116,8 @@ public class ApiController(AppDbContext db, ApiKeyService keys, SiteFileService 
         Site? site;
         if (!string.IsNullOrWhiteSpace(sitename))
         {
-            var n = SiteNameRules.Normalize(sitename);
-            site = await db.Sites.FirstOrDefaultAsync(s => s.Name == n && !s.IsBanned);
-            if (site is null) return Error(400, "missing_site", "site bulunamadı");
+            site = await sites.GetByNameAsync(sitename);
+            if (site is null || site.IsBanned) return Error(400, "missing_site", "site bulunamadı");
         }
         else
         {
@@ -126,21 +125,20 @@ public class ApiController(AppDbContext db, ApiKeyService keys, SiteFileService 
             if (site is null) return InvalidAuth();
         }
 
-        var tags = await db.SiteTags.Where(t => t.SiteId == site.Id).Select(t => t.Tag.Name).ToListAsync();
-        var updated = site.UpdatedAt > site.CreatedAt ? Format.Rfc2822(site.UpdatedAt) : null;
+        var info = (await sites.GetInfoAsync(site))!;
         return Ok(new
         {
             result = "success",
             info = new
             {
-                sitename = site.Name,
-                views = site.Views,
-                hits = site.Hits,
-                created_at = Format.Rfc2822(site.CreatedAt),
-                last_updated = updated,
+                sitename = info.Sitename,
+                views = info.Views,
+                hits = info.Hits,
+                created_at = Format.Rfc2822(info.CreatedAt),
+                last_updated = info.LastUpdated is { } u ? Format.Rfc2822(u) : null,
                 domain = (string?)null,
                 supporter = false,
-                tags,
+                tags = info.Tags,
             },
         });
     }
@@ -150,16 +148,13 @@ public class ApiController(AppDbContext db, ApiKeyService keys, SiteFileService 
     {
         if (!Request.HasFormContentType) return Error(400, "missing_files", "yol=sha1 biçiminde form alanları gönderin");
         var form = await Request.ReadFormAsync();
-        var result = new Dictionary<string, bool>();
-        var lookup = (await files.ListAllAsync(site.Id)).Where(f => !f.IsDirectory).ToDictionary(f => f.Path, f => f.Sha1);
+        var pairs = new List<KeyValuePair<string, string?>>();
         foreach (var (rawPath, values) in form)
         {
             if (values.Count != 1) return Error(400, "invalid_hash", $"'{rawPath}' için tek bir değer gönderin");
-            var p = SitePath.Normalize(rawPath);
-            result[rawPath] = p is not null && lookup.TryGetValue(p, out var sha1)
-                && string.Equals(sha1, values[0]?.Trim(), StringComparison.OrdinalIgnoreCase);
+            pairs.Add(new(rawPath, values[0]));
         }
-        return Ok(new { result = "success", files = result });
+        return Ok(new { result = "success", files = await files.CompareHashesAsync(site.Id, pairs) });
     });
 
     [Route("{*rest}")]

@@ -1,0 +1,102 @@
+@model SupportViewModel
+@using System.Security.Claims
+@{
+    ViewData["Title"] = "Destek sohbetleri";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Destek sohbetleri</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">← Yönetim</a>
+</div>
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="list-group" id="conv-list">
+            @if (Model.Conversations.Count == 0)
+            {
+                <p class="text-muted" id="conv-empty">Henüz mesaj yok. Kullanıcılar sağ alttaki panelden yazdığında burada anında görünecek.</p>
+            }
+            @foreach (var c in Model.Conversations)
+            {
+                <a class="list-group-item list-group-item-action @(Model.Selected?.ConversationId == c.Id ? "active" : "")"
+                   asp-action="Support" asp-route-id="@c.Id" data-conv="@c.Id">
+                    <div class="d-flex justify-content-between">
+                        <strong>@c.UserName</strong>
+                        @if (c.UnreadByStaff > 0) { <span class="badge bg-danger">@c.UnreadByStaff</span> }
+                    </div>
+                    <div class="small text-truncate conv-last">@c.LastMessage</div>
+                </a>
+            }
+        </div>
+    </div>
+    <div class="col-md-8">
+        @if (Model.Selected is { } t)
+        {
+            <h5>@t.UserName <a class="small" href="/site/@t.UserName">profil</a></h5>
+            <div id="support-list" data-conv="@t.ConversationId" data-my-id="@User.FindFirstValue(ClaimTypes.NameIdentifier)"></div>
+            <form id="support-form" class="mt-2">
+                <textarea id="support-input" class="form-control" rows="2" maxlength="2000" placeholder="Yanıtınızı yazın (Enter: gönder)"></textarea>
+                <div class="d-flex justify-content-between mt-1">
+                    <span id="support-status" class="small text-muted"></span>
+                    <button class="btn btn-wk btn-sm">Gönder</button>
+                </div>
+            </form>
+            <script type="application/json" id="support-initial">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(t.Messages, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)).Replace("<", "\\u003c"))</script>
+        }
+        else
+        {
+            <p class="text-muted">Soldan bir konuşma seçin.</p>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(() => {
+    const connection = WkChat.createConnection();
+    const list = document.getElementById('support-list');
+    const convId = list ? Number(list.dataset.conv) : null;
+    const myId = list?.dataset.myId;
+    const status = document.getElementById('support-status');
+    const showError = m => { if (status) { status.textContent = m; status.className = 'small text-danger'; } };
+
+    if (list) {
+        JSON.parse(document.getElementById('support-initial').textContent)
+            .forEach(m => WkChat.upsert(list, m, myId, connection, showError));
+        list.scrollTop = list.scrollHeight;
+    }
+
+    function bumpConversation(msg) {
+        const item = document.querySelector(`#conv-list [data-conv="${msg.conversationId}"]`);
+        if (!item) { if (msg.conversationId !== convId) location.reload(); return; } // yeni konuşma: listeyi yenile
+        item.querySelector('.conv-last').textContent = msg.body;
+        item.parentElement.prepend(item);
+        if (msg.conversationId !== convId && !msg.fromStaff) {
+            let b = item.querySelector('.badge');
+            if (!b) { b = document.createElement('span'); b.className = 'badge bg-danger'; b.textContent = '0'; item.querySelector('div').appendChild(b); }
+            b.textContent = Number(b.textContent) + 1;
+        }
+    }
+
+    connection.on('MessageReceived', msg => {
+        if (list && msg.conversationId === convId) WkChat.upsert(list, msg, myId, connection, showError);
+        bumpConversation(msg);
+    });
+    connection.on('MessageEdited', msg => {
+        if (list && msg.conversationId === convId) WkChat.upsert(list, msg, myId, connection, showError);
+    });
+
+    const form = document.getElementById('support-form');
+    const input = document.getElementById('support-input');
+    form?.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!input.value.trim()) return;
+        try {
+            await connection.invoke('StaffSend', convId, input.value); // MessageReceived ile listeye düşer
+            input.value = '';
+            status.textContent = 'Gönderildi'; status.className = 'small text-muted';
+        } catch (err) { showError(WkChat.errorText(err)); }
+    });
+    input?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+    connection.start().catch(() => showError('Sohbete bağlanılamadı.'));
+})();
+</script>
+}
