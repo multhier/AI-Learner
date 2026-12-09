@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0e7c74">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Mahalle Patronu</title>
+<meta name="claude:search" content="Mahalle Patronu, telefonda oynanan bir boşta para kazanma (idle tycoon) oyunu. Simit tezgahından uzay şirketine kadar mahalle işletmeleri satın alır, dokunarak üretim yapar, yönetici tutarak işi otomatikleştirir ve hissedarlarla yeniden başlayıp kazancı katlarsınız. Çini turkuazı ve kırmızı tente renklerinde, büyük dokunmatik kartlı dikey bir arayüzü var.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cheerful corner-shop bustle, quick and tactile
+   IDEA: a row of neighbourhood shopfronts under striped awnings, each a tappable till
+   PICTURE: a street of SVG shops in the header; every card is a shop sign with its own drawn glyph
+   COLOUR and TYPE: tile turquoise ground, awning red accent, simit gold for money; Baloo 2
+   LAYOUT: sticky cash header, scrolling card list, bottom tab bar for thumbs */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f7f6,#0c1a19);--card:light-dark(#ffffff,#15292768);--card2:light-dark(#ffffff,#162b29);
+--ink:light-dark(#10302d,#e8f4f2);--mute:light-dark(#557370,#8fb3ae);
+--tq:#0e7c74;--tq2:light-dark(#d5ece9,#1d3b38);--red:#d6332b;--gold:#f2b632;--gold2:light-dark(#9a6a00,#f6c75a);
+--line:light-dark(#dbe7e5,#23403c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;
+ -webkit-user-select:none;user-select:none;overscroll-behavior:none;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{flex:none;background:var(--tq);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 16px 0;position:relative;overflow:hidden}
+.street{position:absolute;inset:auto 0 0 0;height:74px;opacity:.28;pointer-events:none}
+.top{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{font-size:18px;margin:0;font-weight:700;opacity:.9}
+.chip{background:#ffffff26;border-radius:99px;padding:2px 10px;font-size:14px;white-space:nowrap}
+.cash{position:relative;font-size:clamp(32px,9vw,46px);font-weight:800;line-height:1.05;margin:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cash small{font-size:.5em;font-weight:700;opacity:.85}
+.rate{position:relative;font-size:14px;opacity:.9;padding-bottom:12px}
+.awning{height:14px;background:repeating-linear-gradient(90deg,var(--red) 0 22px,#fff 22px 44px);
+ -webkit-mask:radial-gradient(circle at 11px 0,#000 11px,transparent 11.5px) 0 0/22px 14px repeat-x;mask:radial-gradient(circle at 11px 0,#000 11px,transparent 11.5px) 0 0/22px 14px repeat-x;margin:0 -16px}
+.modes{display:flex;justify-content:flex-end;gap:6px;padding:10px 14px 4px;flex:none}
+.modes button{min-width:52px;height:36px;border-radius:10px;background:var(--tq2);font-weight:700;font-size:15px}
+.modes button[aria-pressed=true]{background:var(--red);color:#fff}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 12px 16px}
+.list{display:grid;gap:10px;max-width:640px;margin:0 auto}
+.biz{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:10px;display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 10px;position:relative}
+.biz.locked{opacity:.95}
+.ico{grid-row:1/3;width:76px;height:76px;border-radius:50%;background:var(--tq2);display:grid;place-items:center;position:relative;transition:transform .12s}
+.ico:active{transform:scale(.92)}
+.ico svg{width:52px;height:52px}
+.ico .cnt{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);background:var(--tq);color:#fff;font-size:13px;font-weight:700;border-radius:99px;padding:0 8px;white-space:nowrap}
+.ico.auto::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:3px dashed var(--gold);animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.name{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;font-size:16px}
+.name span:last-child{font-size:13px;color:var(--mute);font-weight:500;white-space:nowrap}
+.bar{height:30px;border-radius:10px;background:var(--tq2);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0;background:linear-gradient(#36b3a8,var(--tq));transform-origin:left;transform:scaleX(0)}
+.bar b{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap;text-shadow:0 1px 0 #ffffff40}
+.bar.full b{color:#fff;text-shadow:none}
+.row{grid-column:2;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.buy{height:44px;border-radius:12px;background:var(--gold);color:#3b2a00;font-weight:800;font-size:15px;line-height:1.05;padding:0 10px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;white-space:nowrap;overflow:hidden}
+.buy small{font-size:12px;font-weight:700;opacity:.8}
+.buy:disabled{background:var(--line);color:var(--mute);cursor:default}
+.time{font-size:14px;color:var(--mute);min-width:62px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ms{grid-column:1/3;height:5px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:4px}
+.ms i{display:block;height:100%;background:var(--red);width:0}
+.lockbtn{grid-column:2;grid-row:1/3;border-radius:14px;background:var(--gold);color:#3b2a00;font-weight:800;font-size:17px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 14px;min-height:76px}
+.lockbtn:disabled{background:var(--line);color:var(--mute)}
+.lockbtn small{font-size:13px;font-weight:600}
+.item{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center}
+.item .ic{width:52px;height:52px;border-radius:14px;background:var(--tq2);display:grid;place-items:center}
+.item .ic svg{width:36px;height:36px}
+.item h3{margin:0;font-size:16px;line-height:1.2}
+.item p{margin:0;font-size:14px;color:var(--mute)}
+.item button{height:44px;border-radius:12px;background:var(--gold);color:#3b2a00;font-weight:800;padding:0 12px;white-space:nowrap}
+.item button:disabled{background:var(--line);color:var(--mute)}
+.item.done{opacity:.55}
+.sec{font-size:22px;font-weight:800;margin:6px 4px 0}
+.note{font-size:15px;color:var(--mute);margin:0 4px}
+.hero{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:center}
+.hero .big{font-size:clamp(34px,10vw,48px);font-weight:800;color:var(--gold2);line-height:1.05}
+.hero .act{margin-top:12px;height:52px;width:100%;border-radius:14px;background:var(--red);color:#fff;font-weight:800;font-size:18px}
+.hero .act:disabled{background:var(--line);color:var(--mute)}
+nav{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card2);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--mute);position:relative}
+nav button svg{width:24px;height:24px;margin-bottom:1px}
+nav button[aria-selected=true]{color:var(--tq)}
+nav button[aria-selected=true]::before{content:"";position:absolute;top:0;left:25%;right:25%;height:3px;border-radius:0 0 3px 3px;background:var(--red)}
+nav .dot{position:absolute;top:8px;right:calc(50% - 20px);width:10px;height:10px;border-radius:50%;background:var(--red);display:none}
+nav .dot.on{display:block}
+.fly{position:fixed;pointer-events:none;font-weight:800;font-size:18px;color:var(--gold2);text-shadow:0 1px 0 #0003;animation:fly .9s ease-out forwards;z-index:9;white-space:nowrap}
+@keyframes fly{to{transform:translateY(-56px);opacity:0}}
+.modal{position:fixed;inset:0;background:#0008;display:none;place-items:center;padding:20px;z-index:10}
+.modal.on{display:grid}
+.box{background:var(--card2);border-radius:22px;padding:22px;max-width:360px;width:100%;text-align:center}
+.box h2{margin:0 0 6px;font-size:24px;line-height:1.1}
+.box p{margin:0 0 14px;color:var(--mute)}
+.box .big{font-size:34px;font-weight:800;color:var(--gold2);margin-bottom:14px;overflow-wrap:anywhere}
+.box .btns{display:grid;gap:8px}
+.box button{height:50px;border-radius:14px;background:var(--tq);color:#fff;font-weight:800;font-size:17px}
+.box button.alt{background:var(--line);color:var(--ink)}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-160%);opacity:0;background:var(--red);color:#fff;font-weight:700;padding:8px 16px;border-radius:99px;transition:transform .3s,opacity .3s;z-index:11;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.toast.on{transform:translate(-50%,0);opacity:1}
+@media (prefers-reduced-motion:reduce){.ico.auto::after,.fly{animation:none}.fly{display:none}}
+</style>
+</head>
+<body>
+<header>
+ <svg class="street" viewBox="0 0 400 74" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#fff">
+  <rect x="0" y="30" width="60" height="44"/><rect x="64" y="14" width="46" height="60"/><path d="M114 74V34l26-18 26 18v40z"/>
+  <rect x="170" y="24" width="70" height="50"/><rect x="190" y="4" width="8" height="20"/><circle cx="194" cy="4" r="6"/>
+  <rect x="244" y="36" width="50" height="38"/><rect x="298" y="10" width="40" height="64"/><path d="M342 74V40q24-26 48 0v34z"/><rect x="363" y="2" width="5" height="16"/></g></svg>
+ <div class="top"><h1>Mahalle Patronu</h1><span class="chip" id="shareChip">0 hissedar</span></div>
+ <div class="cash" id="cash">₺0</div>
+ <div class="rate" id="rate">Saniyede ₺0</div>
+ <div class="awning"></div>
+</header>
+<div class="modes" id="modes" role="group" aria-label="Satın alma miktarı">
+ <button data-m="1" aria-pressed="true">x1</button><button data-m="10" aria-pressed="false">x10</button><button data-m="100" aria-pressed="false">x100</button><button data-m="max" aria-pressed="false">MAX</button>
+</div>
+<main id="main"><div class="list" id="list"></div></main>
+<nav role="tablist">
+ <button role="tab" data-t="biz" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18M9 20v-6h6v6"/></svg>İşletmeler</button>
+ <button role="tab" data-t="mgr" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>Yöneticiler<span class="dot" id="dMgr"></span></button>
+ <button role="tab" data-t="upg" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M5 12l7-7 7 7"/></svg>Geliştir<span class="dot" id="dUpg"></span></button>
+ <button role="tab" data-t="inv" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V14M10 20V9M16 20V12M22 20V5M2 20h20"/></svg>Hissedar<span class="dot" id="dInv"></span></button>
+</nav>
+<div class="modal" id="modal"><div class="box" id="box"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const G=(f,s)=>`<svg viewBox="0 0 48 48">${s}</svg>`;
+const ICONS=[
+ G(0,'<ellipse cx="24" cy="27" rx="19" ry="15" fill="#c98a2e"/><ellipse cx="24" cy="25" rx="19" ry="15" fill="#e3a547"/><ellipse cx="24" cy="25" rx="7" ry="5" fill="var(--tq2)"/><g fill="#fff8e6"><circle cx="13" cy="20" r="1.3"/><circle cx="20" cy="14" r="1.3"/><circle cx="31" cy="15" r="1.3"/><circle cx="36" cy="24" r="1.3"/><circle cx="29" cy="33" r="1.3"/><circle cx="16" cy="32" r="1.3"/></g>'),
+ G(1,'<path d="M15 10h18l-3 30H18z" fill="#fff" opacity=".9"/><path d="M16.5 20h15l-2 18h-11z" fill="#c2401f"/><path d="M15 10h18" stroke="#9ab" stroke-width="2"/><ellipse cx="24" cy="42" rx="12" ry="3" fill="#d6332b"/>'),
+ G(2,'<rect x="22.5" y="4" width="3" height="40" fill="#777"/><path d="M14 12h20l-3 26H17z" fill="#9c4a1d"/><path d="M14 12h20l-1 8H15z" fill="#c8662d"/><path d="M16 26h16M17 32h14" stroke="#6b2f0f" stroke-width="2"/><rect x="12" y="41" width="24" height="4" rx="2" fill="#555"/>'),
+ G(3,'<circle cx="14" cy="36" r="6" fill="none" stroke="#d6332b" stroke-width="4"/><circle cx="34" cy="36" r="6" fill="none" stroke="#d6332b" stroke-width="4"/><path d="M18 31L36 6M30 31L12 6" stroke="#8a9ba0" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="22" r="2.5" fill="#333"/>'),
+ G(4,'<path d="M6 30l5-11h26l5 11v8H6z" fill="#d6332b"/><path d="M14 21h20l3 8H11z" fill="#bfe6f2"/><circle cx="14" cy="38" r="5" fill="#333"/><circle cx="34" cy="38" r="5" fill="#333"/><g fill="#5ec8f0"><circle cx="10" cy="10" r="3"/><circle cx="19" cy="7" r="2"/><circle cx="38" cy="10" r="3"/></g>'),
+ G(5,'<path d="M6 30c0-12 8-18 18-18s18 6 18 18v6H6z" fill="#c98a2e"/><path d="M6 30c0-12 8-18 18-18s18 6 18 18" fill="#e3a547"/><path d="M15 20l3 7M23 17l2 8M31 19l1 8" stroke="#a86d1c" stroke-width="2.5" stroke-linecap="round"/><rect x="4" y="36" width="40" height="4" rx="2" fill="#8a5a1a"/>'),
+ G(6,'<path d="M24 6l18 9v20l-18 9-18-9V15z" fill="#c98a5a"/><path d="M24 24l18-9v20l-18 9z" fill="#a86d3c"/><path d="M6 15l18 9 18-9" fill="none" stroke="#7a4a1c" stroke-width="1.5"/><path d="M15 10.5l18 9v7" fill="none" stroke="#f2e2c0" stroke-width="3"/>'),
+ G(7,'<circle cx="24" cy="24" r="18" fill="#fff" stroke="#333" stroke-width="2"/><path d="M24 15l7 5-3 8h-8l-3-8z" fill="#222"/><path d="M24 6v9M31 20l9-3M28 28l5 8M20 28l-5 8M17 20l-9-3" stroke="#222" stroke-width="2"/>'),
+ G(8,'<path d="M24 4c9 6 11 16 9 28H15c-2-12 0-22 9-28z" fill="#eef2f4"/><path d="M24 4c5 3 8 8 9 14H15c1-6 4-11 9-14z" fill="#d6332b"/><circle cx="24" cy="23" r="4" fill="#5ec8f0" stroke="#333" stroke-width="1.5"/><path d="M15 26l-6 10h7zM33 26l6 10h-7z" fill="#d6332b"/><path d="M19 34h10l-5 11z" fill="#f2b632"/>')
+];
+const BIZ=[
+ {n:'Simit Tezgahı',c:4,r:1.07,t:.6,v:1,m:'Simitçi Rıza',mc:1e3},
+ {n:'Çay Ocağı',c:60,r:1.15,t:3,v:60,m:'Çaycı Nuri',mc:15e3},
+ {n:'Dönerci',c:720,r:1.14,t:6,v:540,m:'Usta Kemal',mc:1e5},
+ {n:'Berber',c:8640,r:1.13,t:12,v:4320,m:'Makasçı Selim',mc:5e5},
+ {n:'Oto Yıkama',c:103680,r:1.12,t:24,v:51840,m:'Köpükçü Ayten',mc:12e5},
+ {n:'Fırın',c:1244160,r:1.11,t:96,v:622080,m:'Fırıncı Hatice',mc:1e7},
+ {n:'Kargo Şirketi',c:14929920,r:1.10,t:384,v:7464960,m:'Lojistikçi Emre',mc:111e6},
+ {n:'Futbol Kulübü',c:179159040,r:1.09,t:1536,v:89579520,m:'Başkan Zeki',mc:555e6},
+ {n:'Uzay Şirketi',c:2149908480,r:1.08,t:6144,v:1074954048,m:'Mühendis Defne',mc:1e10}
+];
+const MS=[25,50,100,200,300,400,500,600,700,800,900,1000];
+// Upgrades: per-business x3 tiers + global x3
+const UPG=[];
+BIZ.forEach((b,i)=>[[2.5e5,3],[2.5e9,3],[2.5e14,3],[2.5e20,5]].forEach(([k,x],t)=>UPG.push({id:`b${i}t${t}`,b:i,x,cost:k*Math.pow(6,i),name:`${b.n} ${['tabelası','reklamı','zinciri','markası'][t]}`})));
+[[1e9,'Mahalle festivali'],[1e13,'Belediye desteği'],[1e17,'Şehir ödülü'],[1e22,'Ülke çapında şöhret'],[1e28,'Dünya turnesi']].forEach(([c,n],k)=>UPG.push({id:'all'+k,b:-1,x:3,cost:c,name:n}));
+UPG.sort((a,b)=>a.cost-b.cost);
+const SHARE_BONUS=.02;
+const KEY='mahalle-patronu-v1';
+let S;
+const fresh=keep=>({cash:0,life:keep?keep.life:0,shares:keep?keep.shares:0,b:BIZ.map((_,i)=>({n:i?0:1,p:0,run:false,mgr:false})),u:[],ts:Date.now(),mode:'1'});
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.b||S.b.length!==BIZ.length)S=fresh();
+const save=()=>{S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const NAMES=[[1e6,'Milyon'],[1e9,'Milyar'],[1e12,'Trilyon'],[1e15,'Katrilyon'],[1e18,'Kentilyon'],[1e21,'Seksilyon'],[1e24,'Septilyon'],[1e27,'Oktilyon'],[1e30,'Nonilyon'],[1e33,'Desilyon'],[1e36,'Undesilyon'],[1e39,'Dodesilyon']];
+function num(n){if(!isFinite(n))return'∞';if(n<1e3)return n.toLocaleString('tr-TR',{maximumFractionDigits:n<100?2:0});
+ if(n<1e6)return Math.floor(n).toLocaleString('tr-TR');
+ for(let i=NAMES.length-1;i>=0;i--)if(n>=NAMES[i][0]){if(i===NAMES.length-1&&n>=1e42)break;return(n/NAMES[i][0]).toLocaleString('tr-TR',{maximumFractionDigits:2,minimumFractionDigits:n/NAMES[i][0]<100?2:0})+' '+NAMES[i][1]}
+ return n.toExponential(2).replace('.',',')}
+const money=n=>'₺'+num(n);
+function dur(s){if(s<.1)return'çok hızlı';if(s<60)return s.toFixed(s<10?1:0).replace('.',',')+' sn';s=Math.ceil(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}s ${String(m).padStart(2,'0')}dk`:`${m}:${String(x).padStart(2,'0')}`}
+
+const msCount=i=>MS.filter(m=>S.b[i].n>=m).length;
+const nextMs=i=>MS.find(m=>S.b[i].n<m)||null;
+const shareMult=()=>1+S.shares*SHARE_BONUS;
+function bMult(i){let m=1;for(const u of UPG)if(S.u.includes(u.id)&&(u.b===i||u.b===-1))m*=u.x;
+ const all=Math.min(...S.b.map(b=>b.n));m*=Math.pow(2,MS.filter(x=>all>=x).length);return m*shareMult()}
+const cycTime=i=>BIZ[i].t/Math.pow(2,msCount(i));
+const cycRev=i=>BIZ[i].v*S.b[i].n*bMult(i);
+const costN=(i,k)=>{const b=BIZ[i],o=S.b[i].n;return b.c*Math.pow(b.r,o)*(Math.pow(b.r,k)-1)/(b.r-1)};
+function maxN(i){const b=BIZ[i],base=b.c*Math.pow(b.r,S.b[i].n);return Math.max(0,Math.floor(Math.log(S.cash*(b.r-1)/base+1)/Math.log(b.r)))}
+function buyQty(i){if(S.mode==='max')return Math.max(1,maxN(i));return+S.mode}
+const perSec=()=>S.b.reduce((a,b,i)=>a+(b.n&&b.mgr?cycRev(i)/cycTime(i):0),0);
+const potentialShares=()=>Math.floor(100*Math.sqrt(S.life/1e11));
+const claimable=()=>Math.max(0,potentialShares()-S.shares);
+function earn(x){S.cash+=x;S.life+=x}
+
+// Offline earnings
+(()=>{const el=Math.min(Date.now()-(S.ts||Date.now()),7*864e5)/1e3;if(el<30)return;let g=0;
+ S.b.forEach((b,i)=>{if(b.n&&b.mgr)g+=cycRev(i)*Math.floor(el/cycTime(i)+b.p)});
+ if(g>0){earn(g);setTimeout(()=>modal(`<h2>Hoş geldin patron!</h2><p>Sen yokken yöneticilerin ${dur(el)} çalıştı ve kasaya şunu koydu:</p><div class="big">${money(g)}</div><div class="btns"><button data-x="close">Harika</button></div>`),50)}})();
+
+const $=id=>document.getElementById(id);
+const list=$('list');let tab='biz';let refs=[];
+function bizHTML(i){const b=BIZ[i],s=S.b[i];
+ if(!s.n)return`<div class="biz locked" data-i="${i}"><div class="ico">${ICONS[i]}</div><button class="lockbtn" data-buy="${i}"><span>${b.n} aç</span><small data-k="lc">${money(b.c)}</small></button></div>`;
+ return`<div class="biz" data-i="${i}"><button class="ico" data-tap="${i}" aria-label="${b.n} üretimini başlat">${ICONS[i]}<span class="cnt" data-k="n"></span></button>
+ <div class="name"><span>${b.n}</span><span data-k="ms"></span></div>
+ <div class="bar" data-k="bar"><i data-k="fill"></i><b data-k="rev"></b></div>
+ <div class="row"><button class="buy" data-buy="${i}"><small data-k="q"></small><span data-k="cost"></span></button><span class="time" data-k="tm"></span></div>
+ <div class="ms"><i data-k="msb"></i></div></div>`}
+function render(){
+ $('modes').style.display=tab==='biz'?'':'none';
+ if(tab==='biz'){list.innerHTML=BIZ.map((_,i)=>bizHTML(i)).join('');
+  refs=[...list.children].map(el=>{const r={el};el.querySelectorAll('[data-k]').forEach(x=>r[x.dataset.k]=x);r.ico=el.querySelector('.ico');r.btn=el.querySelector('[data-buy]');return r})}
+ else if(tab==='mgr'){list.innerHTML=`<div class="sec">Yöneticiler</div><p class="note">Yönetici tutunca işletme sen dokunmadan çalışır, uygulama kapalıyken bile kazanır.</p>`+
+  BIZ.map((b,i)=>{const s=S.b[i];return`<div class="item ${s.mgr?'done':''}"><div class="ic">${ICONS[i]}</div><div><h3>${b.m}</h3><p>${b.n} işletmesini yönetir</p></div>${s.mgr?'<button disabled>Çalışıyor</button>':`<button data-mgr="${i}" ${S.cash<b.mc||!s.n?'disabled':''}>${money(b.mc)}</button>`}</div>`}).join('')}
+ else if(tab==='upg'){const open=UPG.filter(u=>!S.u.includes(u.id)).slice(0,14);
+  list.innerHTML=`<div class="sec">Geliştirmeler</div><p class="note">Her biri ilgili işletmenin kazancını katlar. ${S.u.length}/${UPG.length} alındı.</p>`+
+  open.map(u=>`<div class="item"><div class="ic">${u.b<0?ICONS[8]:ICONS[u.b]}</div><div><h3>${u.name}</h3><p>${u.b<0?'Tüm işletmeler':BIZ[u.b].n} kazancı x${u.x}</p></div><button data-upg="${u.id}" ${S.cash<u.cost?'disabled':''}>${money(u.cost)}</button></div>`).join('')}
+ else{const c=claimable();
+  list.innerHTML=`<div class="sec">Hissedarlar</div><div class="hero"><div class="note">Şu anki hissedarın</div><div class="big">${num(S.shares)}</div><div class="note">Her hissedar tüm kazancı %${SHARE_BONUS*100} artırır, toplam <b>x${num(shareMult())}</b></div>
+  <div class="note" style="margin-top:12px">Şimdi yeniden başlarsan kazanacağın</div><div class="big">+${num(c)}</div>
+  <button class="act" data-x="prestige" ${c<1?'disabled':''}>Yeniden başla ve hissedarları al</button></div>
+  <p class="note">Yeniden başlayınca para, işletmeler, yöneticiler ve geliştirmeler sıfırlanır; hissedarlar kalır. Toplam kazancın: ${money(S.life)}. Bir sonraki hissedar için ${money(Math.pow((potentialShares()+1)/100,2)*1e11)} toplam kazanç gerekir.</p>`}
+ update(true)}
+let lastText=0;
+function update(force){const now=performance.now();const txt=force||now-lastText>100;
+ if(txt){lastText=now;$('cash').innerHTML=money(S.cash).replace(/ (\S+)$/,' <small>$1</small>');$('rate').textContent='Saniyede '+money(perSec());$('shareChip').textContent=num(S.shares)+' hissedar';
+  $('dMgr').classList.toggle('on',BIZ.some((b,i)=>!S.b[i].mgr&&S.b[i].n&&S.cash>=b.mc));
+  $('dUpg').classList.toggle('on',UPG.some(u=>!S.u.includes(u.id)&&S.cash>=u.cost));
+  $('dInv').classList.toggle('on',claimable()>=Math.max(10,S.shares*.5))}
+ if(tab!=='biz')return;
+ refs.forEach((r,i)=>{const s=S.b[i];
+  if(!s.n){if(txt)r.btn.disabled=S.cash<BIZ[i].c;return}
+  const t=cycTime(i),fast=t<.25&&(s.run||s.mgr);
+  r.fill.style.transform=`scaleX(${fast?1:s.p})`;
+  if(txt){const q=buyQty(i),c=costN(i,q);r.n.textContent=s.n;r.rev.textContent=money(cycRev(i));r.bar.classList.toggle('full',fast||s.p>.5);
+   r.q.textContent=(S.mode==='max'?'MAX ':'')+'x'+q+' al';r.cost.textContent=money(c);r.btn.disabled=S.cash<c;
+   r.tm.textContent=s.run||s.mgr?dur(t*(1-s.p)):dur(t);r.ico.classList.toggle('auto',s.mgr);
+   const nm=nextMs(i),pm=MS[MS.indexOf(nm)-1]||0;r.ms.textContent=nm?`${s.n}/${nm} → 2x hız`:'Tam hız';r.msb.style.width=nm?((s.n-pm)/(nm-pm)*100)+'%':'100%'}})}
+
+function fly(x,y,t){const d=document.createElement('div');d.className='fly';d.textContent=t;d.style.left=x+'px';d.style.top=y+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),900)}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2200)}
+function modal(h){$('box').innerHTML=h;$('modal').classList.add('on')}
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
+
+let last=performance.now();
+function loop(now){const dt=Math.min((now-last)/1e3,1);last=now;
+ S.b.forEach((s,i)=>{if(!s.n||!(s.run||s.mgr))return;const t=cycTime(i);s.p+=dt/t;
+  if(s.p>=1){if(s.mgr){const k=Math.floor(s.p);earn(cycRev(i)*k);s.p-=k}
+   else{s.p=0;s.run=false;const g=cycRev(i);earn(g);const r=refs[i];if(tab==='biz'&&r&&r.ico){const b=r.ico.getBoundingClientRect();fly(b.left+10,b.top,'+'+money(g))}}}});
+ update(false);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+function buy(i){const q=buyQty(i),s=S.b[i];
+ if(!s.n){if(S.cash<BIZ[i].c)return;S.cash-=BIZ[i].c;s.n=1;buzz();toast(BIZ[i].n+' açıldı!');render();return}
+ const c=costN(i,q);if(S.cash<c)return;const before=msCount(i);S.cash-=c;s.n+=q;buzz();
+ if(msCount(i)>before)toast(`${BIZ[i].n} ${s.n} adede ulaştı: hız 2 katına çıktı!`);update(true)}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.tap!==undefined){const s=S.b[+d.tap];if(s.n&&!s.run&&!s.mgr){s.run=true;s.p=0;buzz()}}
+ else if(d.buy!==undefined)buy(+d.buy);
+ else if(d.mgr!==undefined){const i=+d.mgr;if(S.cash>=BIZ[i].mc&&!S.b[i].mgr){S.cash-=BIZ[i].mc;S.b[i].mgr=true;toast(BIZ[i].m+' işe başladı');render()}}
+ else if(d.upg){const u=UPG.find(x=>x.id===d.upg);if(u&&S.cash>=u.cost&&!S.u.includes(u.id)){S.cash-=u.cost;S.u.push(u.id);toast(u.name+' alındı!');render()}}
+ else if(d.m){S.mode=d.m;document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b===t));update(true)}
+ else if(d.t){tab=d.t;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b===t));$('main').scrollTop=0;render()}
+ else if(d.x==='close')$('modal').classList.remove('on');
+ else if(d.x==='prestige')modal(`<h2>Yeniden başla?</h2><p>Her şey sıfırlanır, ama ${num(claimable())} yeni hissedar kazanırsın. Kazanç çarpanın x${num(1+(S.shares+claimable())*SHARE_BONUS)} olur.</p><div class="btns"><button data-x="doPrestige">Evet, yeniden başla</button><button class="alt" data-x="close">Vazgeç</button></div>`);
+ else if(d.x==='doPrestige'){const c=claimable(),mode=S.mode;S=fresh({life:S.life,shares:S.shares+c});S.mode=mode;$('modal').classList.remove('on');tab='biz';
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==='biz'));save();render();toast(`${num(c)} hissedar katıldı!`)}});
+document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
+setInterval(()=>{save();if(tab!=='biz')render()},3000);
+let hidAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();save()}else if(hidAt){const el=(Date.now()-hidAt)/1e3;hidAt=0;last=performance.now();let g=0;S.b.forEach((b,i)=>{if(b.n&&b.mgr)g+=cycRev(i)*Math.floor(el/cycTime(i))});if(g>0){earn(g);toast('Sen yokken +'+money(g))}}});
+window.addEventListener('pagehide',save);
+render();
+}
+</script>
+</body>
+</html>
