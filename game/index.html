@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a12">
+<title>Gök Kılıcı — Tıkla ve Fethet</title>
+<meta name="claude:search" content="Gök Kılıcı, Türkçe bir piksel sanat tıklama (clicker / idle RPG) oyunu. Ekrana dokunarak şövalyenle canavarlara ve bosslara saldırır, altınla kılıcını ve yoldaşlarını geliştirir, yetenekler kullanır ve Yükseliş ile Ruh Taşı toplayıp eserler uyandırırsın. Gece temalı biyomlar, parlayan piksel efektler ve otomatik kayıt içerir.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="res gold"><span class="coin"></span><b id="gold">0</b></div>
+    <div class="mid">
+      <div id="stage">Aşama 1</div>
+      <div id="biome">—</div>
+    </div>
+    <div class="res gem"><span>💎</span><b id="stones">0</b></div>
+    <button id="mute" class="icon" aria-label="Ses">🔊</button>
+  </header>
+
+  <div id="progress" aria-label="Aşama ilerlemesi"></div>
+
+  <section id="stagewrap">
+    <canvas id="view" width="320" height="180"></canvas>
+    <div id="hud">
+      <div id="ename">…</div>
+      <div id="hpbar"><div id="hpfill"></div><span id="hptext"></span></div>
+      <div id="bossbar" hidden><div id="bossfill"></div><span>⏱ BOSS</span></div>
+    </div>
+    <div id="pops"></div>
+    <div id="hint">👆 Saldırmak için dokun!</div>
+    <button id="challenge" hidden>👑 Boss'a Meydan Oku</button>
+    <div id="toast"></div>
+  </section>
+
+  <div id="statsbar">
+    <span>⚔️ Vuruş <b id="tapdmg">0</b></span>
+    <span>🛡 Yoldaş DPS <b id="dps">0</b></span>
+  </div>
+
+  <div id="skills"></div>
+
+  <nav id="tabs">
+    <button class="tab on" data-tab="hero">⚔️ Kahraman</button>
+    <button class="tab" data-tab="comp">🛡 Yoldaşlar</button>
+    <button class="tab" data-tab="art">💎 Eserler</button>
+    <button class="tab" data-tab="pres">✨ Yükseliş</button>
+  </nav>
+  <div id="mults">
+    <span>Satın al:</span>
+    <button class="mult on" data-n="1">×1</button>
+    <button class="mult" data-n="10">×10</button>
+    <button class="mult" data-n="100">×100</button>
+    <button class="mult" data-n="max">MAX</button>
+  </div>
+  <div id="list"></div>
+  <div id="modal" hidden><div class="box"><h3></h3><p></p><div class="btns"><button class="no">Vazgeç</button><button class="ok">Tamam</button></div></div></div>
+  <footer>
+    <span>Klavye: <kbd>Boşluk</kbd> vuruş · <kbd>1</kbd>–<kbd>5</kbd> yetenekler</span>
+    <button id="reset">Sıfırla</button>
+    <div class="credit">Piksel efektler: <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noopener">pixelfx</a> (MIT)</div>
+  </footer>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
