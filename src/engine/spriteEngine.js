@@ -144,12 +144,15 @@ export function getPose(anim, t, intensity = 1) {
       p.shadow = 1 - Math.abs(s) * 0.2;
       break;
     case 'jump': {
-      if (t < 0.15) { const k = easeOut(t / 0.15); p.sy = 1 - 0.16 * a * k; p.sx = 1 + 0.12 * a * k; }
-      else if (t < 0.5) { const k = easeOut((t - 0.15) / 0.35); p.dy = -0.55 * a * k; p.sy = lerp(1.12, 1, k); p.sx = lerp(0.92, 1, k); p.legs = 0.35 * a * (1 - k); }
-      else if (t < 0.85) { const k = easeIn((t - 0.5) / 0.35); p.dy = -0.55 * a * (1 - k); p.sy = lerp(1, 1.08, k); p.sx = lerp(1, 0.95, k); p.legs = -0.25 * a * k; }
-      else { const k = (t - 0.85) / 0.15; const sq = Math.sin(k * Math.PI); p.sy = 1 - 0.14 * a * sq; p.sx = 1 + 0.1 * a * sq; }
-      p.shadow = 1 + p.dy * 1.2;
-      p.rot = 0.05 * a * Math.sin(t * Math.PI);
+      // Hazırlık (çömelme) → sağa doğru eğilerek yüksel → havada süzül → yere in.
+      const H = 0.32 * a;
+      if (t < 0.15) { const k = easeOut(t / 0.15); p.sy = 1 - 0.16 * a * k; p.sx = 1 + 0.12 * a * k; p.rot = 0.06 * a * k; }
+      else if (t < 0.5) { const k = easeOut((t - 0.15) / 0.35); p.dy = -H * k; p.sy = lerp(1.12, 1, k); p.sx = lerp(0.92, 1, k); p.legs = 0.45 * a * (1 - k) + 0.25 * a * k; p.rot = lerp(0.06, 0.16, k) * a; }
+      else if (t < 0.85) { const k = easeIn((t - 0.5) / 0.35); p.dy = -H * (1 - k); p.sy = lerp(1, 1.06, k); p.sx = lerp(1, 0.96, k); p.legs = lerp(0.25, -0.3, k) * a; p.rot = lerp(0.16, 0.04, k) * a; }
+      else { const k = (t - 0.85) / 0.15; const sq = Math.sin(k * Math.PI); p.sy = 1 - 0.14 * a * sq; p.sx = 1 + 0.1 * a * sq; p.rot = 0.04 * a * (1 - k); }
+      p.dx = 0.05 * a * Math.sin(t * Math.PI); // ileri (sağa) doğru küçük hamle
+      p.lean = 0.05 * a * Math.sin(t * Math.PI);
+      p.shadow = 1 + p.dy * 1.6;
       break;
     }
     case 'attack': {
@@ -288,12 +291,15 @@ export function drawPose(ctx, src, pose, cell, opts) {
 }
 
 /** Tek kareyi kendi canvas'ında üretir (kalite, pixel art, yön dahil). */
+// Dikey hareket payı: karakter hücreden taşmasın diye bu oranda küçültülür.
+export const HEADROOM = { jump: 0.36, float: 0.12, death: 0.1 };
+
 export function renderFrame(src, anim, t, s) {
   const fw = Math.round(s.frameWidth * s.scale);
   const fh = Math.round(s.frameHeight * s.scale);
   const intensity = s.intensity / 100;
   const pose = getPose(anim, t, intensity);
-  const opts = { shadow: s.shadow, headroom: { jump: 0.6, float: 0.12, death: 0.1 }[anim] || 0 };
+  const opts = { shadow: s.shadow, headroom: s.headroom ?? HEADROOM[anim] ?? 0 };
 
   // Kaliteye göre süper-örnekleme (yüksek kalitede 2x çizip küçültür).
   const ss = s.pixelArt ? 1 : s.quality >= 85 ? 2 : s.quality >= 60 ? 1.5 : 1;
@@ -344,6 +350,7 @@ export function buildSpriteSheet(src, s) {
     const rows = Math.ceil(count / cols);
     return { anim, count, cols, rows };
   });
+  const sheetHeadroom = Math.max(0, ...plans.map((p) => HEADROOM[p.anim] || 0));
   const totalCols = Math.max(...plans.map((p) => p.cols));
   const totalRows = plans.reduce((n, p) => n + p.rows, 0);
   const W = totalCols * fw + (totalCols + 1) * pad;
@@ -364,7 +371,8 @@ export function buildSpriteSheet(src, s) {
       const row = rowBase + Math.floor(i / plan.cols);
       const x = pad + col * (fw + pad);
       const y = pad + row * (fh + pad);
-      const f = renderFrame(src, plan.anim, Math.min(t, 0.999), s);
+      // Aynı sheet'teki tüm animasyonlar aynı ölçekte olsun (oyunda karakter boyu sabit kalsın).
+      const f = renderFrame(src, plan.anim, Math.min(t, 0.999), { ...s, headroom: sheetHeadroom });
       ctx.drawImage(f, x, y);
       const entry = { name: `${plan.anim}_${String(i).padStart(2, '0')}`, anim: plan.anim, index: i, x, y, w: fw, h: fh, canvas: f };
       frames.push(entry);
