@@ -48,17 +48,50 @@ export function prepareSource(img, { removeBg = true, tolerance = 40, maxSide = 
       // Köşe renklerinin ortalaması arka plan rengi kabul edilir.
       const bg = [0, 0, 0];
       for (const i of opaqueCorners) for (let k = 0; k < 3; k++) bg[k] += px[i * 4 + k] / opaqueCorners.length;
-      const tol2 = tolerance * tolerance * 3;
+      let tol2 = tolerance * tolerance * 3;
       // Parıltı / gradyan arka planlar için: komşusuna çok yakın renkteki pikseller,
       // köşe renginden daha uzak olsalar bile (gevşek sınır içinde) arka plan sayılır.
-      const loose2 = tol2 * 9;
-      const step = Math.max(6, tolerance * 0.3);
+      // Kenar piksellerinin köşe renginden en uzak olanı: arka plan ne kadar değişiyor?
+      // Düz arka planda (≤ tolerans) gradyan takibi kapalı; parıltılı arka planda
+      // takip, kenarlarda görülen renk aralığıyla sınırlı.
+      let borderMax2 = 0;
+      const bd = (i) => {
+        const o = i * 4;
+        if (px[o + 3] < 10) return;
+        const v = (px[o] - bg[0]) ** 2 + (px[o + 1] - bg[1]) ** 2 + (px[o + 2] - bg[2]) ** 2;
+        if (v > borderMax2) borderMax2 = v;
+      };
+      for (let x = 0; x < w; x++) { bd(x); bd((h - 1) * w + x); }
+      for (let y = 0; y < h; y++) { bd(y * w); bd(y * w + w - 1); }
+      const gradientBg = borderMax2 > tol2;
+      // Çok düzgün (stüdyo grisi, düz beyaz) arka planda toleransı daralt: arka plana
+      // yakın tonlu kumaş, sakal, kürk silinmesin. Sınır: kenar sapmasının 3 katı.
+      if (!gradientBg) tol2 = Math.min(tol2, Math.max(12 * 12 * 3, borderMax2 * 9));
+      const loose2 = gradientBg ? Math.min(borderMax2 * 1.2, tol2 * 9) : 0;
+      const step = Math.max(4, tolerance * 0.15);
       const step2 = step * step * 3;
       const seen = new Uint8Array(w * h);
       const bgMask = new Uint8Array(w * h);
       const stack = [];
       for (let x = 0; x < w; x++) stack.push(x, -1, (h - 1) * w + x, -1);
       for (let y = 0; y < h; y++) stack.push(y * w, -1, y * w + w - 1, -1);
+      // Pürüzsüzlük: parıltı/gradyan arka plan dokusuzdur, kumaş-deri-saç dokuludur.
+      // Gradyan takibi yalnızca 5×5 komşuluğu çok az değişen piksellerde yapılır.
+      const luma = new Float32Array(w * h);
+      for (let k = 0; k < w * h; k++) luma[k] = px[k * 4] * 0.299 + px[k * 4 + 1] * 0.587 + px[k * 4 + 2] * 0.114;
+      const isSmooth = (i) => {
+        const x = i % w, y = (i / w) | 0, c = luma[i];
+        for (let dy = -2; dy <= 2; dy++) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= h) continue;
+          for (let dx = -2; dx <= 2; dx++) {
+            const xx = x + dx;
+            if (xx < 0 || xx >= w) continue;
+            if (Math.abs(luma[yy * w + xx] - c) > 5) return false;
+          }
+        }
+        return true;
+      };
       const dist = (o, r, g, b) => (px[o] - r) ** 2 + (px[o + 1] - g) ** 2 + (px[o + 2] - b) ** 2;
       while (stack.length) {
         const from = stack.pop();
@@ -67,7 +100,7 @@ export function prepareSource(img, { removeBg = true, tolerance = 40, maxSide = 
         const o = i * 4;
         const d = dist(o, bg[0], bg[1], bg[2]);
         let ok = px[o + 3] < 10 || d <= tol2;
-        if (!ok && from >= 0 && d <= loose2) {
+        if (!ok && gradientBg && from >= 0 && d <= loose2 && isSmooth(i)) {
           const f = from * 4;
           ok = dist(o, px[f], px[f + 1], px[f + 2]) <= step2;
         }
