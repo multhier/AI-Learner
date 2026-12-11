@@ -1,5 +1,7 @@
 # SpriteLab
 
+![SpriteLab](docs/screenshot.png)
+
 Bir karakter ya da eşya görselinden, tarayıcıda sprite sheet üreten web uygulaması.
 Görsel hiçbir sunucuya gönderilmez; arka plan temizleme ve tüm kareler istemcide çizilir.
 
