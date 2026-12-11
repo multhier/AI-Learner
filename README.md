@@ -3,7 +3,7 @@
 ![SpriteLab](docs/screenshot.png)
 
 Bir karakter ya da eşya görselinden, tarayıcıda sprite sheet üreten web uygulaması.
-Görsel hiçbir sunucuya gönderilmez; arka plan temizleme ve tüm kareler istemcide çizilir.
+Arka plan temizleme ve tüm kareler tarayıcıda çizilir. Görsel yalnızca, yapay zekâ ile yeni bir görünüm (yan profil vb.) oluşturmayı seçersen bağladığın servise gönderilir.
 
 ## Çalıştırma
 
@@ -33,11 +33,36 @@ Komut listesi için prompt kutusuna `/` yaz.
 | Hız | `12 fps`, `hız 10` |
 | Ölçek | `scale 2`, `2x`, `ölçek 3` |
 | Düzen | `cols 4`, `sütun 4`, `strip`/`şerit`, `padding 2` |
-| Stil | `pixel 3`, `left`/`sola`, `no shadow`/`gölgesiz`, `hafif`/`güçlü`, `intensity 140` |
+| Yön | `right`/`sağa`, `left`/`sola`, `up`/`yukarı`, `down`/`aşağı`, `up-right`/`sağ yukarı`, `down-left`/`sol aşağı` … |
+| Stil | `pixel 3`, `no shadow`/`gölgesiz`, `hafif`/`güçlü`, `intensity 140` |
 | Arka plan | `arka planı koru` / `keep bg` |
 | Biçim | `png`, `webp`, `gif` |
 
 Örnek: `koş 8 kare 128x128 kalite yüksek 14 fps pixel 2 cols 4`
+
+### Yönlü koşu ve karakter görünümleri
+
+Koş veya yürü seçildiğinde (simgeye tıklayınca ya da promptta yön yoksa) 8 yönlü bir ok seçici açılır:
+↖ ↑ ↗ ← → ↙ ↓ ↘. Promptta yön yazmak da olur: `run right`, `koş sağ yukarı`, `walk down-left`.
+
+Her yön karakterin belli bir görünümünü kullanır:
+
+| Yön | Görünüm |
+|---|---|
+| ↓ aşağı | Ön (yüklenen görsel) |
+| → sağa / ← sola | Yan profil (sola için aynalanır) |
+| ↑ yukarı | Arka |
+| ↘ / ↙ | Ön çapraz (3/4) |
+| ↗ / ↖ | Arka çapraz (3/4) |
+
+Seçilen yönün görünümü yoksa program onu yapay zekâ ile oluşturmayı, görsel yüklemeyi ya da önden görünümle
+devam etmeyi önerir. Yapay zekâ için üst çubuktaki **Yapay zekâyı bağla** ile OpenAI uyumlu bir
+`/images/edits` servisi (varsayılan: OpenAI `gpt-image-1`) ve API anahtarı girilir. Anahtar yalnızca tarayıcıda
+saklanır; görünüm oluşturulurken karakter görseli bu servise gönderilir. Görünümler sol paneldeki
+**Görünümler** bölümünden de tek tek yüklenebilir veya oluşturulabilir.
+
+Koşu hareketi de yöne göre değişir: yandan bacaklar öne-arkaya açılır ve gövde öne eğilir, önden/arkadan
+bacaklar sırayla kalkar, çaprazda ikisinin karışımı kullanılır.
 
 Sağdaki ayar panelinde yapılan her değişiklik prompta yazılır, yani prompt her zaman tam tarifi içerir.
 

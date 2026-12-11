@@ -36,7 +36,7 @@ export const DEFAULTS = {
   pixelArt: false,
   pixelSize: 2,
   shadow: true,
-  direction: 'right',
+  direction: null,       // null => belirtilmedi (koş/yürü için yön sorulur)
   intensity: 100,        // %
   removeBg: true,
   format: 'png',
@@ -157,12 +157,10 @@ export function parsePrompt(text, base = DEFAULTS) {
     tags.push({ key: 'shadow', label: 'Gölge' });
   }
 
-  if (/(\bleft\b|sola|\bsol\b|flip|ters)/u.test(t)) {
-    s.direction = 'left';
-    tags.push({ key: 'direction', label: '← Sola' });
-  } else if (/(\bright\b|sağa|saga|\bsağ\b)/u.test(t)) {
-    s.direction = 'right';
-    tags.push({ key: 'direction', label: 'Sağa →' });
+  const dir = findDirection(t);
+  if (dir) {
+    s.direction = dir;
+    tags.push({ key: 'direction', label: `${DIRECTIONS[dir].arrow} ${DIRECTIONS[dir].tr}` });
   }
 
   if ((m = t.match(/(?:intensity|şiddet|siddet|güç|guc|amplitude)\s*[:=]?\s*(\d{1,3})/u))) {
@@ -187,6 +185,43 @@ export function parsePrompt(text, base = DEFAULTS) {
   }
 
   return { settings: s, tags };
+}
+
+// 8 yön. view: hangi karakter görünümü kullanılır, mirror: sağdaki görünüm aynalanır.
+const W = (re) => new RegExp(`(?:^|[^\\p{L}])(?:${re})(?=$|[^\\p{L}])`, 'u');
+const UP = 'up|yukarı|yukari|yukarıya|yukariya|üst|ust|kuzey';
+const DOWN = 'down|aşağı|asagi|aşağıya|asagiya|alt|güney|guney';
+const RIGHT = 'right|sağa|saga|sağ|sag|doğu|dogu';
+const LEFT = 'left|sola|sol|batı|bati';
+export const DIRECTIONS = {
+  'up-left':    { arrow: '↖', tr: 'Sol yukarı', en: 'up-left',    view: 'back34',  mirror: true,  kind: 'diag',  re: W(`(?:${UP})[\\s-]*(?:${LEFT})|(?:${LEFT})[\\s-]*(?:${UP})`) },
+  'up':         { arrow: '↑', tr: 'Yukarı',     en: 'up',         view: 'back',    mirror: false, kind: 'front', re: W(`${UP}|arkadan|uzağa|uzaga`) },
+  'up-right':   { arrow: '↗', tr: 'Sağ yukarı', en: 'up-right',   view: 'back34',  mirror: false, kind: 'diag',  re: W(`(?:${UP})[\\s-]*(?:${RIGHT})|(?:${RIGHT})[\\s-]*(?:${UP})`) },
+  'left':       { arrow: '←', tr: 'Sola',       en: 'left',       view: 'side',    mirror: true,  kind: 'side',  re: W(`${LEFT}|flip|ters`) },
+  'right':      { arrow: '→', tr: 'Sağa',       en: 'right',      view: 'side',    mirror: false, kind: 'side',  re: W(RIGHT) },
+  'down-left':  { arrow: '↙', tr: 'Sol aşağı',  en: 'down-left',  view: 'front34', mirror: true,  kind: 'diag',  re: W(`(?:${DOWN})[\\s-]*(?:${LEFT})|(?:${LEFT})[\\s-]*(?:${DOWN})`) },
+  'down':       { arrow: '↓', tr: 'Aşağı',      en: 'down',       view: 'front',   mirror: false, kind: 'front', re: W(`${DOWN}|önden|onden|kameraya|front`) },
+  'down-right': { arrow: '↘', tr: 'Sağ aşağı',  en: 'down-right', view: 'front34', mirror: false, kind: 'diag',  re: W(`(?:${DOWN})[\\s-]*(?:${RIGHT})|(?:${RIGHT})[\\s-]*(?:${DOWN})`) },
+};
+// Çaprazlar önce denenir ki "sağ yukarı" tek başına "sağ" sayılmasın.
+const DIR_ORDER = ['up-left', 'up-right', 'down-left', 'down-right', 'up', 'down', 'left', 'right'];
+export const LOCOMOTION = ['run', 'walk'];
+
+export function findDirection(text) {
+  const t = lower(text || '');
+  for (const d of DIR_ORDER) if (DIRECTIONS[d].re.test(t)) return d;
+  return null;
+}
+
+/** Prompttaki yön kelimelerini silip yenisini ekler (null => yön kaldırılır). */
+export function setPromptDirection(text, dir) {
+  let out = text;
+  for (const d of DIR_ORDER) {
+    const g = new RegExp(DIRECTIONS[d].re.source, 'giu');
+    out = out.replace(g, ' ');
+  }
+  out = out.replace(/\s{2,}/g, ' ').trim();
+  return dir ? `${out} ${DIRECTIONS[dir].en}`.trim() : out;
 }
 
 /** Prompt içinde bir parametreyi değiştirir ya da ekler (ayar paneli <-> prompt senkronu). */

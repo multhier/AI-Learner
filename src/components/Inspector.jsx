@@ -1,5 +1,6 @@
 import { Download, FileBraces, Film } from 'lucide-react';
-import { setPromptParam, ANIMATIONS } from '../engine/promptParser.js';
+import { setPromptParam, setPromptDirection, ANIMATIONS, DIRECTIONS } from '../engine/promptParser.js';
+import { DirectionPad } from './DirectionPicker.jsx';
 
 const SIZE_PRESETS = [32, 64, 128, 256];
 
@@ -8,7 +9,7 @@ function toggleWord(prompt, re, word, on) {
   return on ? `${cleaned} ${word}`.trim() : cleaned;
 }
 
-export default function Inspector({ prompt, setPrompt, settings, tolerance, setTolerance, result, onExport }) {
+export default function Inspector({ prompt, setPrompt, settings, tolerance, setTolerance, result, onExport, hasView, center }) {
   const firstAnim = settings.animations[0];
   const frames = settings.frames || ANIMATIONS[firstAnim]?.frames || 8;
   const fps = settings.fps || ANIMATIONS[firstAnim]?.fps || 12;
@@ -67,6 +68,12 @@ export default function Inspector({ prompt, setPrompt, settings, tolerance, setT
         </div>
       </div>
 
+      <div className="field">
+        <span className="label">Yön <output>{settings.direction ? `${DIRECTIONS[settings.direction].arrow} ${DIRECTIONS[settings.direction].tr}` : 'Yerinde'}</output></span>
+        <DirectionPad compact value={settings.direction} hasView={hasView} center={center}
+                      onChange={(d) => setPrompt(setPromptDirection(prompt, d))} />
+      </div>
+
       <div className="field switches">
         <label className="switch">
           <input type="checkbox" checked={settings.pixelArt}
@@ -78,11 +85,7 @@ export default function Inspector({ prompt, setPrompt, settings, tolerance, setT
                  onChange={(e) => setPrompt(toggleWord(prompt, /no shadow|gölgesiz|gölge yok|shadow off/giu, 'no shadow', !e.target.checked))} />
           Zemin gölgesi
         </label>
-        <label className="switch">
-          <input type="checkbox" checked={settings.direction === 'left'}
-                 onChange={(e) => setPrompt(toggleWord(prompt, /\bleft\b|sola|\bright\b|sağa|saga/giu, 'left', e.target.checked))} />
-          Sola baksın
-        </label>
+
       </div>
 
       <div className="field">

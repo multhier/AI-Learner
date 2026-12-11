@@ -61,3 +61,30 @@ describe('prompt editing', () => {
     expect(setPromptAnimation('koş 8 frames 64x64', 'jump')).toBe('jump 8 frames 64x64');
   });
 });
+
+import { findDirection, setPromptDirection } from '../src/engine/promptParser.js';
+
+describe('directions', () => {
+  it('finds the 8 directions in English and Turkish', () => {
+    expect(findDirection('run right')).toBe('right');
+    expect(findDirection('koş sola')).toBe('left');
+    expect(findDirection('run up-right')).toBe('up-right');
+    expect(findDirection('koş sağ yukarı')).toBe('up-right');
+    expect(findDirection('koş aşağı sol')).toBe('down-left');
+    expect(findDirection('run down')).toBe('down');
+    expect(findDirection('yürü yukarı')).toBe('up');
+    expect(findDirection('run 8 frames')).toBe(null);
+  });
+  it('does not confuse other words', () => {
+    expect(findDirection('arka planı koru run')).toBe(null);
+    expect(findDirection('upload')).toBe(null);
+  });
+  it('replaces the direction in the prompt', () => {
+    expect(setPromptDirection('run right 8 frames', 'down-left')).toBe('run 8 frames down-left');
+    expect(setPromptDirection('koş sağ yukarı 64x64', 'left')).toBe('koş 64x64 left');
+    expect(setPromptDirection('run left', null)).toBe('run');
+  });
+  it('leaves direction empty when not given', () => {
+    expect(parsePrompt('run').settings.direction).toBe(null);
+  });
+});

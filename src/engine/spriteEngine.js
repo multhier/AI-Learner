@@ -2,7 +2,7 @@
 // Kaynak görseli (karakter / eşya) alır, arka planı temizler, kırpar ve
 // seçilen animasyon için her karede vücudu deforme ederek sprite sheet üretir.
 
-import { ANIMATIONS } from './promptParser.js';
+import { ANIMATIONS, DIRECTIONS } from './promptParser.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -115,9 +115,9 @@ export function prepareSource(img, { removeBg = true, tolerance = 40, maxSide = 
  * Bir animasyonun t anındaki pozu. t ∈ [0,1).
  * Değerler hücre boyutuna göre normalize: dx/dy karakter yüksekliği oranında.
  */
-export function getPose(anim, t, intensity = 1) {
+export function getPose(anim, t, intensity = 1, kind = 'side') {
   const a = intensity;
-  const p = { dx: 0, dy: 0, rot: 0, sx: 1, sy: 1, alpha: 1, legs: 0, lean: 0, tint: 0, shadow: 1, glow: 0, slash: 0 };
+  const p = { dx: 0, dy: 0, rot: 0, sx: 1, sy: 1, alpha: 1, legs: 0, legH: 1, legV: 1, lean: 0, tint: 0, shadow: 1, glow: 0, slash: 0 };
   const s = Math.sin(t * TAU);
   const c2 = Math.cos(t * TAU * 2);
 
@@ -196,6 +196,16 @@ export function getPose(anim, t, intensity = 1) {
     default:
       break;
   }
+  // Bakış açısına göre yürüme/koşma: yandan bacaklar öne-arkaya, önden/arkadan
+  // sırayla kalkar, çaprazda ikisinin karışımı. Öne eğilme yalnızca yandan görünür.
+  if (anim === 'run' || anim === 'walk') {
+    if (kind === 'front') {
+      p.legH = 0; p.legV = 3.2; p.rot = 0; p.lean = 0;
+      p.dx = 0.018 * a * s;
+    } else if (kind === 'diag') {
+      p.legH = 0.55; p.legV = 2; p.rot *= 0.5; p.lean *= 0.5;
+    }
+  }
   return p;
 }
 
@@ -264,9 +274,9 @@ export function drawPose(ctx, src, pose, cell, opts) {
       const leanOff = yn < hip ? pose.lean * dw * (1 - yn / hip) : 0;
       if (yn > hip && pose.legs !== 0) {
         const k = (yn - hip) / (1 - hip);
-        const off = pose.legs * dw * 0.16 * k;
-        const lift = Math.max(0, pose.legs) * dh * 0.03 * k;
-        const lift2 = Math.max(0, -pose.legs) * dh * 0.03 * k;
+        const off = pose.legs * pose.legH * dw * 0.16 * k;
+        const lift = Math.max(0, pose.legs) * pose.legV * dh * 0.03 * k;
+        const lift2 = Math.max(0, -pose.legs) * pose.legV * dh * 0.03 * k;
         ctx.drawImage(img, 0, y, halfW, bh, -dw / 2 + off, ty - lift, dw / 2, th);
         ctx.drawImage(img, halfW, y, halfW, bh, 0 - off, ty - lift2, dw / 2, th);
       } else {
@@ -298,7 +308,8 @@ export function renderFrame(src, anim, t, s) {
   const fw = Math.round(s.frameWidth * s.scale);
   const fh = Math.round(s.frameHeight * s.scale);
   const intensity = s.intensity / 100;
-  const pose = getPose(anim, t, intensity);
+  const dir = DIRECTIONS[s.direction];
+  const pose = getPose(anim, t, intensity, dir?.kind || 'side');
   const opts = { shadow: s.shadow, headroom: s.headroom ?? HEADROOM[anim] ?? 0 };
 
   // Kaliteye göre süper-örnekleme (yüksek kalitede 2x çizip küçültür).
@@ -308,7 +319,7 @@ export function renderFrame(src, anim, t, s) {
   const wctx = work.getContext('2d');
   wctx.imageSmoothingEnabled = true; // küçültürken yumuşak, pixel art büyütmede keskin
   wctx.imageSmoothingQuality = s.quality >= 85 ? 'high' : s.quality >= 60 ? 'medium' : 'low';
-  if (s.direction === 'left') {
+  if (dir?.mirror) {
     wctx.translate(work.width, 0);
     wctx.scale(-1, 1);
   }

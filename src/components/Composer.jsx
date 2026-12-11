@@ -3,7 +3,7 @@ import {
   Footprints, Rabbit, Sword, HeartCrack, Skull, Rotate3d, Feather, Sparkles, ArrowUpFromLine,
   Hourglass, ImagePlus, X, LoaderCircle, CornerDownLeft,
 } from 'lucide-react';
-import { ANIMATIONS, parsePrompt, setPromptAnimation } from '../engine/promptParser.js';
+import { ANIMATIONS, LOCOMOTION, parsePrompt, setPromptAnimation, setPromptDirection } from '../engine/promptParser.js';
 
 export const ANIM_ICONS = {
   idle: Hourglass, walk: Footprints, run: Rabbit, jump: ArrowUpFromLine, attack: Sword,
@@ -20,7 +20,8 @@ const SNIPPETS = [
   { id: 'scale', insert: 'scale 2', title: 'Ölçek', hint: 'Çıktıyı büyütür' },
   { id: 'pixel', insert: 'pixel 3', title: 'Pixel art', hint: 'Keskin piksel görünümü' },
   { id: 'cols', insert: 'cols 4', title: 'Sütun sayısı', hint: 'Sheet düzeni' },
-  { id: 'left', insert: 'left', title: 'Sola baksın', hint: 'Yatay çevirme' },
+  { id: 'right', insert: 'right', title: 'Yön: sağa →', hint: 'right, left, up, down, up-right, down-left …' },
+  { id: 'downright', insert: 'down-right', title: 'Yön: sağ aşağı ↘', hint: 'Çapraz (3/4) görünüm' },
   { id: 'shadow', insert: 'no shadow', title: 'Gölgeyi kapat', hint: '' },
 ];
 
@@ -73,7 +74,9 @@ export default function Composer({ prompt, setPrompt, asset, onClearAsset, onFil
   }
 
   function clickAnim(key) {
-    const next = setPromptAnimation(prompt, key);
+    let next = setPromptAnimation(prompt, key);
+    // Koş / yürü simgesi her zaman yön sorsun.
+    if (LOCOMOTION.includes(key)) next = setPromptDirection(next, null);
     setPrompt(next);
     onRun(next);
   }
