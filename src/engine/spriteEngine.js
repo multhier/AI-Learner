@@ -49,25 +49,44 @@ export function prepareSource(img, { removeBg = true, tolerance = 40, maxSide = 
       const bg = [0, 0, 0];
       for (const i of opaqueCorners) for (let k = 0; k < 3; k++) bg[k] += px[i * 4 + k] / opaqueCorners.length;
       const tol2 = tolerance * tolerance * 3;
+      // Parıltı / gradyan arka planlar için: komşusuna çok yakın renkteki pikseller,
+      // köşe renginden daha uzak olsalar bile (gevşek sınır içinde) arka plan sayılır.
+      const loose2 = tol2 * 9;
+      const step = Math.max(6, tolerance * 0.3);
+      const step2 = step * step * 3;
       const seen = new Uint8Array(w * h);
+      const bgMask = new Uint8Array(w * h);
       const stack = [];
-      for (let x = 0; x < w; x++) stack.push(x, (h - 1) * w + x);
-      for (let y = 0; y < h; y++) stack.push(y * w, y * w + w - 1);
+      for (let x = 0; x < w; x++) stack.push(x, -1, (h - 1) * w + x, -1);
+      for (let y = 0; y < h; y++) stack.push(y * w, -1, y * w + w - 1, -1);
+      const dist = (o, r, g, b) => (px[o] - r) ** 2 + (px[o + 1] - g) ** 2 + (px[o + 2] - b) ** 2;
       while (stack.length) {
+        const from = stack.pop();
         const i = stack.pop();
         if (seen[i]) continue;
-        seen[i] = 1;
         const o = i * 4;
-        const dr = px[o] - bg[0], dg = px[o + 1] - bg[1], db = px[o + 2] - bg[2];
-        const d = dr * dr + dg * dg + db * db;
-        if (px[o + 3] < 10 || d <= tol2) {
-          // Kenarlarda yumuşak geçiş için kısmi şeffaflık.
-          px[o + 3] = d > tol2 * 0.5 ? Math.min(px[o + 3], 90) : 0;
-          const x = i % w, y = (i / w) | 0;
-          if (x > 0) stack.push(i - 1);
-          if (x < w - 1) stack.push(i + 1);
-          if (y > 0) stack.push(i - w);
-          if (y < h - 1) stack.push(i + w);
+        const d = dist(o, bg[0], bg[1], bg[2]);
+        let ok = px[o + 3] < 10 || d <= tol2;
+        if (!ok && from >= 0 && d <= loose2) {
+          const f = from * 4;
+          ok = dist(o, px[f], px[f + 1], px[f + 2]) <= step2;
+        }
+        if (!ok) continue;
+        seen[i] = 1;
+        bgMask[i] = 1;
+        const x = i % w, y = (i / w) | 0;
+        if (x > 0) stack.push(i - 1, i);
+        if (x < w - 1) stack.push(i + 1, i);
+        if (y > 0) stack.push(i - w, i);
+        if (y < h - 1) stack.push(i + w, i);
+      }
+      for (let i = 0; i < w * h; i++) if (bgMask[i]) px[i * 4 + 3] = 0;
+      // Kenar yumuşatma: arka plana komşu ilk piksel halkasını yarı saydam yap (hale kalmasın).
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const i = y * w + x;
+          if (bgMask[i]) continue;
+          if (bgMask[i - 1] || bgMask[i + 1] || bgMask[i - w] || bgMask[i + w]) px[i * 4 + 3] = Math.round(px[i * 4 + 3] * 0.55);
         }
       }
       ctx.putImageData(data, 0, 0);
